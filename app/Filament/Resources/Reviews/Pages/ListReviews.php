@@ -16,4 +16,8 @@ class ListReviews extends ListRecords
             CreateAction::make(),
         ];
     }
+    public function getSubheading(): ?string
+    {
+        return 'Customer reviews submitted on book pages. Each review is Pending until you approve it; only approved reviews show on the public site.';
+    }
 }

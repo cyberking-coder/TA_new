@@ -23,6 +23,11 @@ class Settings extends Page implements HasForms
 
     protected string $view = 'filament.pages.settings';
 
+    public function getSubheading(): ?string
+    {
+        return 'Global on/off switches for the whole site. Turn OTP on to require mobile verification on subscription forms; turn Result Notification off to hide the registration flow when you have no active exam.';
+    }
+
     public ?array $data = [];
 
     public function mount(): void

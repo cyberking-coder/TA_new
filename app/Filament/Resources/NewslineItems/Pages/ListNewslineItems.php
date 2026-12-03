@@ -16,4 +16,8 @@ class ListNewslineItems extends ListRecords
             CreateAction::make(),
         ];
     }
+    public function getSubheading(): ?string
+    {
+        return 'Short one-line headlines that scroll across the top of every public page (the ticker). Hide or expire items from the Status column.';
+    }
 }

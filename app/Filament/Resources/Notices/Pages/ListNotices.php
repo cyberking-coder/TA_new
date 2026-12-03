@@ -16,4 +16,8 @@ class ListNotices extends ListRecords
             CreateAction::make(),
         ];
     }
+    public function getSubheading(): ?string
+    {
+        return 'Official notifications, recruitment rallies and announcements. Each notice appears on /notices-and-downloads and has its own detail page.';
+    }
 }

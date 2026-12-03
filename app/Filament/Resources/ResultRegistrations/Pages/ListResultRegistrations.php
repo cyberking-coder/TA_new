@@ -16,4 +16,8 @@ class ListResultRegistrations extends ListRecords
             CreateAction::make(),
         ];
     }
+    public function getSubheading(): ?string
+    {
+        return 'Candidates who registered to be alerted about exam results. Filter by exam, export to CSV, or bulk-delete rows after results are out.';
+    }
 }

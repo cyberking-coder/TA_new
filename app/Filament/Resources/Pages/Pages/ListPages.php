@@ -16,4 +16,8 @@ class ListPages extends ListRecords
             CreateAction::make(),
         ];
     }
+    public function getSubheading(): ?string
+    {
+        return 'Every editable info page on the public site — Contact Us, About, Policies, Join as Jawan, SSB pages and so on. Edit title, SEO meta and body here.';
+    }
 }

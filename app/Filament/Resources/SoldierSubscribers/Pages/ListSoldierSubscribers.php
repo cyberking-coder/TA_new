@@ -16,4 +16,8 @@ class ListSoldierSubscribers extends ListRecords
             CreateAction::make(),
         ];
     }
+    public function getSubheading(): ?string
+    {
+        return 'Everyone who signed up on the GD / Soldier SMS Alerts form. Same tools as the Officer list — export, filter, send newsletter.';
+    }
 }

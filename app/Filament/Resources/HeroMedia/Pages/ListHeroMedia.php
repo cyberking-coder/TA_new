@@ -16,4 +16,8 @@ class ListHeroMedia extends ListRecords
             CreateAction::make(),
         ];
     }
+    public function getSubheading(): ?string
+    {
+        return 'Rotating hero slides shown at the top of the home page. Upload a WebP image per slide; the Order field controls the sequence.';
+    }
 }

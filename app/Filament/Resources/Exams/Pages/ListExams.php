@@ -16,4 +16,8 @@ class ListExams extends ListRecords
             CreateAction::make(),
         ];
     }
+    public function getSubheading(): ?string
+    {
+        return 'The exams shown as options in the Result Registration dropdown. Toggle "Published" to show or hide an exam without deleting it.';
+    }
 }

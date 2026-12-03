@@ -16,4 +16,8 @@ class ListOfficerSubscribers extends ListRecords
             CreateAction::make(),
         ];
     }
+    public function getSubheading(): ?string
+    {
+        return 'Everyone who signed up on the Officer SMS Alerts form. Export to CSV, filter by verified / unsubscribed, or feed into a newsletter.';
+    }
 }

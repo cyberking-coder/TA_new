@@ -16,4 +16,8 @@ class ListOrders extends ListRecords
             CreateAction::make(),
         ];
     }
+    public function getSubheading(): ?string
+    {
+        return 'Book purchases placed through the public checkout. Shows payment status, shipping state and buyer details.';
+    }
 }
