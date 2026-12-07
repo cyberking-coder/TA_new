@@ -31,6 +31,8 @@ class AlertsController extends Controller
         abort_unless(in_array($audience, ['gd', 'officer'], true), 404);
 
         $resultEnabled = AppSetting::bool('result_notification_enabled', true);
+        $otpEnabled    = AppSetting::bool('otp_enabled', false);
+        $whatsappReady = $otpEnabled && $this->otp->provider()->supportsChannel('whatsapp');
 
         return view('alerts.audience', [
             'title'       => ($audience === 'gd' ? 'GD / Soldier' : 'Officer').' SMS alerts — Territorial Army',
@@ -39,6 +41,8 @@ class AlertsController extends Controller
             'audience'    => $audience,          // 'gd' | 'officer'
             'audienceLabel' => $audience === 'gd' ? 'GD / Rally / Soldier / Bharti' : 'Civilian Officer Entry',
             'resultNotificationEnabled' => $resultEnabled,
+            'otpEnabled'    => $otpEnabled,
+            'whatsappReady' => $whatsappReady,
         ]);
     }
 
@@ -196,14 +200,30 @@ class AlertsController extends Controller
         $data = $request->validate([
             'audience' => 'required|in:gd,officer,result',
             'mobile'   => ['required', new IndianMobile],
+            'channel'  => 'nullable|in:sms,whatsapp',
         ]);
         $canon = MobileNumber::toCanonical($data['mobile']);
-        $r = $this->otp->send($data['audience'], $canon, $request->ip());
+        $channel = $data['channel'] ?? 'sms';
+        $r = $this->otp->send($data['audience'], $canon, $request->ip(), $channel);
         $redirect = $data['audience'] === 'result' ? route('result.form') : route('alerts.'.$data['audience']);
-        return redirect($redirect)->with($r['status'] === 'sent' ? 'flash_ok' : 'flash_warn',
-            $r['status'] === 'sent'
-                ? 'OTP sent to '.$canon.'. It expires in 10 minutes.'
-                : ($r['message'] ?? 'Could not send OTP right now.'));
+
+        // Persist "an OTP flow is in progress for this mobile" so the next page
+        // load can render the code input + resend countdown in the right state.
+        $flash = [
+            'otp_mobile'  => $canon,
+            'otp_channel' => $r['channel'] ?? $channel,
+            'otp_status'  => $r['status'],
+        ];
+        if (isset($r['retry_after'])) $flash['otp_retry_after'] = (int) $r['retry_after'];
+        $request->session()->flash('otp_flash', $flash);
+
+        $message = match ($r['status']) {
+            'sent' => 'OTP sent via '.strtoupper($flash['otp_channel']).' to '.$canon.'. It expires in 10 minutes.',
+            'cooldown' => $r['message'] ?? 'Please wait before requesting another OTP.',
+            'rate_limited' => $r['message'] ?? 'Too many OTP requests. Try again in an hour.',
+            default => $r['message'] ?? 'Could not send OTP right now.',
+        };
+        return redirect($redirect)->with($r['status'] === 'sent' ? 'flash_ok' : 'flash_warn', $message);
     }
 
     public function verifyOtp(Request $request)

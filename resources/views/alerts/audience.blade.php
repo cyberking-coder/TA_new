@@ -59,6 +59,49 @@
                         <input required type="email" name="email" value="{{ old('email') }}" autocomplete="email">
                     </label>
 
+                    @if (!empty($otpEnabled))
+                        @php $otpFlash = session('otp_flash', []); @endphp
+                        <fieldset class="otp-block"
+                                  data-otp-block
+                                  data-otp-mobile="{{ $otpFlash['otp_mobile'] ?? '' }}"
+                                  data-otp-retry-after="{{ (int) ($otpFlash['otp_retry_after'] ?? 0) }}">
+                            <legend>Verify your mobile</legend>
+                            <p class="fine">Mobile verification is required. Send yourself a 6-digit code, then enter it below.</p>
+
+                            <div class="otp-send-row">
+                                <button type="submit"
+                                        formaction="{{ route('alerts.otp.send') }}"
+                                        formnovalidate
+                                        name="channel" value="sms"
+                                        class="button button--ghost otp-send-btn"
+                                        data-otp-channel="sms">Send SMS OTP</button>
+                                @if (!empty($whatsappReady))
+                                    <button type="submit"
+                                            formaction="{{ route('alerts.otp.send') }}"
+                                            formnovalidate
+                                            name="channel" value="whatsapp"
+                                            class="button button--ghost otp-send-btn"
+                                            data-otp-channel="whatsapp">Send WhatsApp OTP</button>
+                                @endif
+                                <span class="otp-countdown" data-otp-countdown hidden>Resend in <strong data-otp-timer>0</strong>s</span>
+                            </div>
+
+                            <div class="form-row">
+                                <label>
+                                    <span>6-digit OTP</span>
+                                    <input type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+                                           autocomplete="one-time-code" name="code" placeholder="123456"
+                                           aria-describedby="otp-help">
+                                </label>
+                                <button type="submit"
+                                        formaction="{{ route('alerts.otp.verify') }}"
+                                        formnovalidate
+                                        class="button button--ghost">Verify OTP</button>
+                            </div>
+                            <p id="otp-help" class="fine">Code expires in 10 minutes. Max 3 sends per hour.</p>
+                        </fieldset>
+                    @endif
+
                     <button type="submit" class="button">Subscribe for alerts <span aria-hidden="true">→</span></button>
                     <p class="fine">By subscribing you consent to receive {{ $audienceLabel }} notifications. Unsubscribe any time.</p>
                 </form>

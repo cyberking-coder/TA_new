@@ -9,7 +9,7 @@
     "isEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-DIF3xzG0.css",
+    "file": "assets/app-CnnSzPUc.css",
     "name": "app",
     "names": [
       "app.css"
@@ -18,7 +18,7 @@
     "isEntry": true
   },
   "resources/css/public.css": {
-    "file": "assets/public-CgG9BQNz.css",
+    "file": "assets/public-CDHdHQ6Q.css",
     "name": "public",
     "names": [
       "public.css"
@@ -33,7 +33,7 @@
     "isEntry": true
   },
   "resources/js/public.js": {
-    "file": "assets/public-olvxIhb2.js",
+    "file": "assets/public-Dwe6A2lk.js",
     "name": "public",
     "src": "resources/js/public.js",
     "isEntry": true

@@ -16,10 +16,11 @@ class SmsServiceProvider extends ServiceProvider
 
             return match ($driver) {
                 'fast2sms' => new Fast2SmsProvider(
-                    apiKey:    (string) config('services.fast2sms.api_key', ''),
-                    route:     (string) config('services.fast2sms.route', 'q'),
-                    senderId:  config('services.fast2sms.sender_id'),
-                    messageId: config('services.fast2sms.message_id'),
+                    apiKey:             (string) config('services.fast2sms.api_key', ''),
+                    route:              (string) config('services.fast2sms.route', 'q'),
+                    senderId:           config('services.fast2sms.sender_id'),
+                    messageId:          config('services.fast2sms.message_id'),
+                    whatsappMessageId:  config('services.fast2sms.whatsapp_message_id'),
                 ),
                 default => new LogSmsProvider(),
             };

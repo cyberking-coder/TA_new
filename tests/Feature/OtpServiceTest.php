@@ -36,8 +36,22 @@ class OtpServiceTest extends TestCase
         $svc = app(OtpService::class);
         for ($i = 0; $i < 3; $i++) {
             $this->assertSame('sent', $svc->send('officer', '9876543210')['status']);
+            // Skip past the 90 s resend cooldown between sends, but stay
+            // within the same hour so the hourly limit still fires.
+            $this->travel(OtpService::RESEND_COOLDOWN_SECONDS + 1)->seconds();
         }
         $this->assertSame('rate_limited', $svc->send('officer', '9876543210')['status']);
+    }
+
+    public function test_send_blocked_by_cooldown_within_90_seconds(): void
+    {
+        $svc = app(OtpService::class);
+        $this->assertSame('sent', $svc->send('officer', '9876543210')['status']);
+        $r = $svc->send('officer', '9876543210');
+        $this->assertSame('cooldown', $r['status']);
+        $this->assertArrayHasKey('retry_after', $r);
+        $this->assertGreaterThan(0, $r['retry_after']);
+        $this->assertLessThanOrEqual(OtpService::RESEND_COOLDOWN_SECONDS, $r['retry_after']);
     }
 
     public function test_verify_marks_subscriber_mobile_verified(): void
@@ -78,6 +92,8 @@ class OtpServiceTest extends TestCase
         $svc = app(OtpService::class);
         $svc->send('officer', '9876543210');
         MobileOtp::first()->update(['code_hash' => hash('sha256', '111111')]);
+        // Skip the 90 s resend cooldown so the second send is accepted.
+        $this->travel(OtpService::RESEND_COOLDOWN_SECONDS + 1)->seconds();
         $svc->send('officer', '9876543210');
         $this->assertSame('invalid', $svc->verify('officer', '9876543210', '111111')['status']);
     }

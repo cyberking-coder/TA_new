@@ -209,3 +209,34 @@
     });
   });
 })();
+
+// OTP block: resend cooldown countdown timer.
+// The server flashes otp_retry_after (seconds). The blade sets it on
+// [data-otp-block] and we count down, disabling both send buttons until 0.
+(function(){
+  const blocks = document.querySelectorAll('[data-otp-block]');
+  blocks.forEach(block => {
+    const initial = parseInt(block.dataset.otpRetryAfter || '0', 10);
+    if (!initial || initial <= 0) return;
+    const sendBtns = block.querySelectorAll('.otp-send-btn');
+    const countdown = block.querySelector('[data-otp-countdown]');
+    const timer = block.querySelector('[data-otp-timer]');
+    if (!countdown || !timer) return;
+
+    let remaining = initial;
+    countdown.hidden = false;
+    sendBtns.forEach(b => b.disabled = true);
+    timer.textContent = remaining;
+
+    const iv = setInterval(() => {
+      remaining--;
+      if (remaining <= 0) {
+        clearInterval(iv);
+        sendBtns.forEach(b => b.disabled = false);
+        countdown.hidden = true;
+        return;
+      }
+      timer.textContent = remaining;
+    }, 1000);
+  });
+})();

@@ -1857,3 +1857,33 @@ img, video, iframe, table { max-width: 100%; height: auto; }
     color: #faf8ef;
     border-color: #172e25;
 }
+
+/* OTP block on the subscribe form — brass accent, grouped inputs. */
+.otp-block {
+    border: 1px solid #d9dcd1;
+    border-radius: 8px;
+    padding: 0.75rem 1rem 1rem;
+    margin: 0.5rem 0 1rem;
+    background: #faf8ef;
+}
+.otp-block > legend {
+    padding: 0 0.5rem;
+    font-weight: 600;
+    color: #172e25;
+    letter-spacing: 0.02em;
+}
+.otp-send-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 0.5rem 0 0.75rem;
+}
+.otp-send-row .button { min-height: 40px; padding: 0.4rem 0.9rem; font-size: 0.9rem; }
+.otp-send-row .button:disabled { opacity: 0.5; cursor: not-allowed; }
+.otp-countdown {
+    font-size: 0.9rem;
+    color: #6b3306;
+    font-variant-numeric: tabular-nums;
+}
+.otp-countdown strong { color: #CC5500; }
