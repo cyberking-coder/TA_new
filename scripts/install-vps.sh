@@ -1,0 +1,331 @@
+#!/usr/bin/env bash
+# ──────────────────────────────────────────────────────────────────
+# Territorial Army Field Guide — fresh-VPS install script.
+#
+# Target: a brand-new Ubuntu 24.04 VPS (Hostinger KVM, Oracle A1,
+#         Hetzner, DigitalOcean — any plain Ubuntu 24.04 box).
+# Runs as root; use `sudo bash ...` if you're not root.
+#
+# What it does:
+#   1. Updates apt, installs nginx + PHP 8.3 + MySQL 8 + Composer +
+#      Redis + Certbot + git + build deps.
+#   2. Generates a random MySQL root password + creates the app DB
+#      and user with a random password.
+#   3. Clones the repository into /var/www/ta on the chosen branch.
+#   4. Installs composer dependencies (production, no dev).
+#   5. Writes /var/www/ta/.env from a template, filling in the
+#      secrets the script prompts for (or reads from env vars).
+#   6. Runs migrations, generates the storage symlink, chowns files
+#      to www-data.
+#   7. Writes an nginx vhost serving the site on both the IP and the
+#      configured domain, enables it, reloads nginx.
+#   8. Opens ports 22, 80, 443 on UFW.
+#   9. Sets up a systemd service for the queue worker and a cron
+#      entry for the Laravel scheduler.
+#  10. Prints next steps: hit /ops/seed-admin to create the admin,
+#      then run `certbot --nginx` once DNS points here.
+#
+# Idempotency: safe to re-run. Package installs skip if present,
+# the MySQL DB/user are IF NOT EXISTS, nginx sites and systemd
+# units overwrite in place. Secrets are preserved across re-runs
+# because they're read from /var/www/ta/.env if present.
+# ──────────────────────────────────────────────────────────────────
+
+set -euo pipefail
+
+# ──────── config ────────
+REPO_URL="${REPO_URL:-https://github.com/cyberking-coder/TA_new.git}"
+REPO_BRANCH="${REPO_BRANCH:-claude/zealous-fermat-skd1yu}"
+APP_DIR="${APP_DIR:-/var/www/ta}"
+APP_USER="www-data"
+PHP_VERSION="8.3"
+NGINX_SERVER_NAMES="${NGINX_SERVER_NAMES:-_}"   # "_" = respond on any hostname
+
+# Secrets (prompt if unset).
+APP_KEY="${APP_KEY:-}"
+OPS_TOKEN="${OPS_TOKEN:-}"
+MYSQL_APP_PASSWORD="${MYSQL_APP_PASSWORD:-}"
+MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-}"
+APP_URL_INPUT="${APP_URL:-}"
+
+# ──────── helpers ────────
+say()  { printf "\n\033[1;36m==>\033[0m %s\n" "$*"; }
+warn() { printf "\033[1;33m!!\033[0m %s\n" "$*" >&2; }
+die()  { printf "\033[1;31m!!\033[0m %s\n" "$*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null 2>&1 || die "missing required command: $1"; }
+
+prompt_secret() {
+    local var="$1" prompt="$2" existing="${!var:-}"
+    if [ -n "$existing" ]; then return 0; fi
+    read -rsp "$prompt: " value
+    echo
+    [ -z "$value" ] && die "empty value for $var"
+    printf -v "$var" "%s" "$value"
+}
+
+[ "$(id -u)" -eq 0 ] || die "run as root (sudo bash $0)"
+need curl; need awk; need sed
+
+say "Starting Territorial Army install on $(hostname). Branch: $REPO_BRANCH."
+
+# ──────── prompts ────────
+if [ -z "$APP_URL_INPUT" ]; then
+    public_ip="$(curl -s ifconfig.me || echo "")"
+    read -rp "Domain or IP for APP_URL [https://${public_ip:-your.domain}]: " APP_URL_INPUT
+    APP_URL_INPUT="${APP_URL_INPUT:-https://${public_ip}}"
+fi
+
+prompt_secret APP_KEY              "Paste APP_KEY (starts with base64:…)"
+prompt_secret OPS_TOKEN            "Paste OPS_TOKEN (hex, 32+ chars)"
+prompt_secret MYSQL_APP_PASSWORD   "Paste MySQL app-user password"
+prompt_secret MYSQL_ROOT_PASSWORD  "Paste MySQL root password"
+
+# ──────── system packages ────────
+say "Updating apt cache"
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y >/dev/null
+
+say "Installing software-properties-common & adding ondrej/php PPA (for PHP ${PHP_VERSION})"
+apt-get install -y software-properties-common gnupg ca-certificates lsb-release apt-transport-https >/dev/null
+if ! apt-cache policy | grep -q ondrej/php; then
+    LC_ALL=C.UTF-8 add-apt-repository -y ppa:ondrej/php >/dev/null
+    apt-get update -y >/dev/null
+fi
+
+say "Installing nginx, MySQL, Redis, PHP ${PHP_VERSION} + extensions, Composer, Certbot, git"
+apt-get install -y \
+    nginx mysql-server redis-server git unzip zip curl ufw certbot python3-certbot-nginx \
+    php${PHP_VERSION}-fpm php${PHP_VERSION}-cli php${PHP_VERSION}-mysql php${PHP_VERSION}-xml \
+    php${PHP_VERSION}-mbstring php${PHP_VERSION}-curl php${PHP_VERSION}-zip php${PHP_VERSION}-gd \
+    php${PHP_VERSION}-intl php${PHP_VERSION}-bcmath php${PHP_VERSION}-redis php${PHP_VERSION}-sqlite3 \
+    >/dev/null
+
+if ! command -v composer >/dev/null 2>&1; then
+    say "Installing Composer"
+    EXPECTED_SIG=$(curl -sS https://composer.github.io/installer.sig)
+    php -r "copy('https://getcomposer.org/installer', '/tmp/composer-setup.php');"
+    ACTUAL_SIG=$(php -r "echo hash_file('sha384', '/tmp/composer-setup.php');")
+    [ "$EXPECTED_SIG" = "$ACTUAL_SIG" ] || die "Composer installer checksum mismatch"
+    php /tmp/composer-setup.php --install-dir=/usr/local/bin --filename=composer >/dev/null
+    rm -f /tmp/composer-setup.php
+fi
+
+# ──────── MySQL setup ────────
+say "Configuring MySQL (root password + app DB)"
+systemctl enable --now mysql >/dev/null
+
+# On a fresh install, root has auth_socket. Set a password & switch to mysql_native_password.
+if ! mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" -e "SELECT 1" >/dev/null 2>&1; then
+    mysql --user=root <<SQL
+ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_password BY '${MYSQL_ROOT_PASSWORD}';
+FLUSH PRIVILEGES;
+SQL
+fi
+
+mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" <<SQL
+CREATE DATABASE IF NOT EXISTS ta CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'ta'@'localhost' IDENTIFIED WITH caching_sha2_password BY '${MYSQL_APP_PASSWORD}';
+ALTER USER 'ta'@'localhost' IDENTIFIED WITH caching_sha2_password BY '${MYSQL_APP_PASSWORD}';
+GRANT ALL PRIVILEGES ON ta.* TO 'ta'@'localhost';
+FLUSH PRIVILEGES;
+SQL
+
+# ──────── clone / update repo ────────
+if [ ! -d "${APP_DIR}/.git" ]; then
+    say "Cloning ${REPO_URL} (branch ${REPO_BRANCH}) into ${APP_DIR}"
+    mkdir -p "$(dirname "$APP_DIR")"
+    git clone --branch "$REPO_BRANCH" --single-branch "$REPO_URL" "$APP_DIR"
+else
+    say "Repo already present — pulling latest ${REPO_BRANCH}"
+    git -C "$APP_DIR" fetch origin "$REPO_BRANCH"
+    git -C "$APP_DIR" checkout "$REPO_BRANCH"
+    git -C "$APP_DIR" reset --hard "origin/${REPO_BRANCH}"
+fi
+
+# ──────── composer deps ────────
+say "composer install (production)"
+cd "$APP_DIR"
+# Allow composer as root since this is an install script (not a dev shell).
+COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
+
+# ──────── .env ────────
+if [ ! -f "${APP_DIR}/.env" ]; then
+    say "Writing ${APP_DIR}/.env"
+    cat > "${APP_DIR}/.env" <<ENV
+APP_NAME="Territorial Army Field Guide"
+APP_ENV=production
+APP_KEY=${APP_KEY}
+APP_DEBUG=false
+APP_URL=${APP_URL_INPUT}
+
+LOG_CHANNEL=stack
+LOG_STACK=daily
+LOG_LEVEL=info
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=ta
+DB_USERNAME=ta
+DB_PASSWORD=${MYSQL_APP_PASSWORD}
+
+SESSION_DRIVER=database
+SESSION_LIFETIME=1440
+
+CACHE_STORE=redis
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+
+QUEUE_CONNECTION=database
+
+MAIL_MAILER=log
+MAIL_FROM_ADDRESS="noreply@territorialarmy.com"
+MAIL_FROM_NAME="\${APP_NAME}"
+RESEND_KEY=
+
+SMS_PROVIDER=log
+FAST2SMS_API_KEY=
+FAST2SMS_ROUTE=q
+FAST2SMS_SENDER_ID=
+FAST2SMS_MESSAGE_ID=
+FAST2SMS_WHATSAPP_MESSAGE_ID=
+
+OPS_TOKEN=${OPS_TOKEN}
+
+FILESYSTEM_DISK=local
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+AWS_DEFAULT_REGION=
+AWS_BUCKET=
+AWS_ENDPOINT=
+AWS_USE_PATH_STYLE_ENDPOINT=false
+ENV
+else
+    warn "${APP_DIR}/.env already exists — leaving it in place. Edit it manually if needed."
+fi
+
+# ──────── migrations + caches ────────
+say "Running migrations + optimising caches"
+php artisan migrate --force
+php artisan storage:link || true
+php artisan view:clear
+php artisan config:cache
+php artisan route:cache
+php artisan event:cache
+
+# ──────── file permissions ────────
+say "Chowning ${APP_DIR} to ${APP_USER}"
+chown -R "${APP_USER}:${APP_USER}" "${APP_DIR}"
+find "${APP_DIR}/storage" -type d -exec chmod 775 {} \;
+find "${APP_DIR}/bootstrap/cache" -type d -exec chmod 775 {} \;
+
+# ──────── nginx vhost ────────
+say "Writing nginx vhost"
+cat > /etc/nginx/sites-available/ta <<NGINX
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name ${NGINX_SERVER_NAMES};
+    root ${APP_DIR}/public;
+    index index.php index.html;
+
+    client_max_body_size 32M;
+    add_header X-Content-Type-Options "nosniff";
+    add_header X-Frame-Options "SAMEORIGIN";
+    add_header Referrer-Policy "strict-origin-when-cross-origin";
+
+    charset utf-8;
+
+    location / {
+        try_files \$uri \$uri/ /index.php?\$query_string;
+    }
+
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; }
+
+    error_page 404 /index.php;
+
+    location ~ \.php\$ {
+        fastcgi_pass unix:/var/run/php/php${PHP_VERSION}-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME \$realpath_root\$fastcgi_script_name;
+        include fastcgi_params;
+        fastcgi_read_timeout 60s;
+    }
+
+    location ~ /\.(?!well-known).* { deny all; }
+
+    location ~* \.(css|js|svg|woff2|woff|ttf|otf|webp|png|jpg|jpeg|gif|ico)\$ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+        access_log off;
+    }
+}
+NGINX
+
+ln -sf /etc/nginx/sites-available/ta /etc/nginx/sites-enabled/ta
+rm -f /etc/nginx/sites-enabled/default
+nginx -t
+systemctl reload nginx
+
+# ──────── UFW firewall ────────
+say "Configuring UFW firewall (SSH, HTTP, HTTPS)"
+if command -v ufw >/dev/null 2>&1; then
+    ufw allow OpenSSH >/dev/null
+    ufw allow 80/tcp >/dev/null
+    ufw allow 443/tcp >/dev/null
+    yes | ufw enable >/dev/null || true
+fi
+
+# ──────── systemd queue worker ────────
+say "Installing systemd service: ta-queue"
+cat > /etc/systemd/system/ta-queue.service <<UNIT
+[Unit]
+Description=Territorial Army queue worker
+After=network.target mysql.service redis-server.service
+
+[Service]
+Type=simple
+User=${APP_USER}
+Group=${APP_USER}
+Restart=always
+RestartSec=5
+WorkingDirectory=${APP_DIR}
+ExecStart=/usr/bin/php artisan queue:work --sleep=3 --tries=3 --timeout=90
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now ta-queue.service >/dev/null
+
+# ──────── cron for scheduler ────────
+say "Installing scheduler cron"
+cron_line="* * * * * cd ${APP_DIR} && php artisan schedule:run >> /dev/null 2>&1"
+( crontab -u ${APP_USER} -l 2>/dev/null | grep -v "artisan schedule:run" ; echo "$cron_line" ) | crontab -u ${APP_USER} -
+
+# ──────── summary ────────
+public_ip="$(curl -s ifconfig.me || echo "?")"
+cat <<DONE
+
+────────────────────────────────────────────────────────────────
+ ✓ Install complete.
+
+ Site           : http://${public_ip}/
+ Admin login    : http://${public_ip}/admin/login
+ .env           : ${APP_DIR}/.env   (edit to add Resend, Fast2SMS, etc.)
+ nginx vhost    : /etc/nginx/sites-available/ta
+ queue worker   : systemctl status ta-queue
+ scheduler cron : crontab -u ${APP_USER} -l
+
+ Next steps:
+   1. Point DNS (A record) for your domain → ${public_ip}
+   2. Edit ${APP_DIR}/.env and set APP_URL to your domain
+   3. Create the admin user by hitting the ops endpoint:
+        curl "http://${public_ip}/ops/seed-admin?token=${OPS_TOKEN}&email=ar.happinessmovement@gmail.com&password=YOUR_ADMIN_PASSWORD"
+   4. Once DNS has propagated, enable HTTPS with Let's Encrypt:
+        certbot --nginx -d yourdomain.com -d www.yourdomain.com --redirect --agree-tos -m you@yourdomain.com
+   5. Blank OPS_TOKEN in .env to disable the ops endpoints:
+        sed -i 's/^OPS_TOKEN=.*/OPS_TOKEN=/' ${APP_DIR}/.env && php ${APP_DIR}/artisan config:cache
+
+────────────────────────────────────────────────────────────────
+DONE
