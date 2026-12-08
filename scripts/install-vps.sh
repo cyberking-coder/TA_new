@@ -332,19 +332,21 @@ if command -v ufw >/dev/null 2>&1; then
 fi
 
 # ──────── Oracle/AWS internal iptables fix ────────
-# Oracle Ubuntu AMIs ship with REJECT rules on INPUT after rule 6 that
-# block ports 80/443 at the kernel layer, regardless of security lists.
-# Apply the fix only when we detect those rules.
-if iptables -C INPUT -p tcp --dport 80 -j REJECT --reject-with icmp-host-prohibited 2>/dev/null; then
-    say "Removing Oracle-default REJECT rules on ports 80/443"
-    iptables -I INPUT 5 -p tcp --dport 80 -j ACCEPT || true
-    iptables -I INPUT 5 -p tcp --dport 443 -j ACCEPT || true
-    if command -v netfilter-persistent >/dev/null 2>&1; then
-        netfilter-persistent save || true
-    else
-        apt-get install -y iptables-persistent >/dev/null
-        netfilter-persistent save || true
+# Oracle Ubuntu AMIs ship with a generic REJECT rule on INPUT that drops
+# anything not explicitly ACCEPT-ed by an earlier rule — including 80/443.
+# Local traffic (127.0.0.1) isn't affected so nginx looks fine from curl,
+# but the public IP times out. Strip every REJECT in INPUT then persist.
+if iptables -S INPUT 2>/dev/null | grep -q '^-A INPUT.*-j REJECT'; then
+    say "Removing default REJECT rules in INPUT chain (Oracle AMI quirk)"
+    while iptables -S INPUT 2>/dev/null | grep -q '^-A INPUT.*-j REJECT'; do
+        rule_num=$(iptables -L INPUT -n --line-numbers 2>/dev/null | awk '$2=="REJECT"{print $1; exit}')
+        [ -z "$rule_num" ] && break
+        iptables -D INPUT "$rule_num" || break
+    done
+    if ! command -v netfilter-persistent >/dev/null 2>&1; then
+        apt-get install -y iptables-persistent >/dev/null 2>&1 || true
     fi
+    netfilter-persistent save 2>/dev/null || true
 fi
 
 # ──────── systemd queue worker ────────
