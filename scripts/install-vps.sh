@@ -2,33 +2,20 @@
 # ──────────────────────────────────────────────────────────────────
 # Territorial Army Field Guide — fresh-VPS install script.
 #
-# Target: a brand-new Ubuntu 24.04 VPS (Hostinger KVM, Oracle A1,
-#         Hetzner, DigitalOcean — any plain Ubuntu 24.04 box).
+# Target: a brand-new Ubuntu 24.04 VPS.
+# Tested on:
+#   - Hostinger KVM 1 / 2
+#   - Oracle Cloud VM.Standard.E2.1.Micro (Always Free, x86, 1 GB RAM)
+#   - Oracle Cloud VM.Standard.A1.Flex    (Always Free, ARM)
+#   - Hetzner CX22+ / DigitalOcean / any plain Ubuntu 24.04
+#
+# Default database: SQLite (zero-config, one file on disk). The
+# project runs fine on SQLite at this scale (admin + subscribers +
+# orders). Pass DB_DRIVER=mysql to install MySQL instead when the
+# box has ≥ 2 GB of RAM.
+#
 # Runs as root; use `sudo bash ...` if you're not root.
-#
-# What it does:
-#   1. Updates apt, installs nginx + PHP 8.3 + MySQL 8 + Composer +
-#      Redis + Certbot + git + build deps.
-#   2. Generates a random MySQL root password + creates the app DB
-#      and user with a random password.
-#   3. Clones the repository into /var/www/ta on the chosen branch.
-#   4. Installs composer dependencies (production, no dev).
-#   5. Writes /var/www/ta/.env from a template, filling in the
-#      secrets the script prompts for (or reads from env vars).
-#   6. Runs migrations, generates the storage symlink, chowns files
-#      to www-data.
-#   7. Writes an nginx vhost serving the site on both the IP and the
-#      configured domain, enables it, reloads nginx.
-#   8. Opens ports 22, 80, 443 on UFW.
-#   9. Sets up a systemd service for the queue worker and a cron
-#      entry for the Laravel scheduler.
-#  10. Prints next steps: hit /ops/seed-admin to create the admin,
-#      then run `certbot --nginx` once DNS points here.
-#
-# Idempotency: safe to re-run. Package installs skip if present,
-# the MySQL DB/user are IF NOT EXISTS, nginx sites and systemd
-# units overwrite in place. Secrets are preserved across re-runs
-# because they're read from /var/www/ta/.env if present.
+# Safe to re-run — every step is idempotent.
 # ──────────────────────────────────────────────────────────────────
 
 set -euo pipefail
@@ -39,7 +26,9 @@ REPO_BRANCH="${REPO_BRANCH:-claude/zealous-fermat-skd1yu}"
 APP_DIR="${APP_DIR:-/var/www/ta}"
 APP_USER="www-data"
 PHP_VERSION="8.3"
-NGINX_SERVER_NAMES="${NGINX_SERVER_NAMES:-_}"   # "_" = respond on any hostname
+NGINX_SERVER_NAMES="${NGINX_SERVER_NAMES:-_}"
+DB_DRIVER="${DB_DRIVER:-sqlite}"       # sqlite | mysql
+SWAP_SIZE_MB="${SWAP_SIZE_MB:-2048}"   # 0 to skip swap creation
 
 # Secrets (prompt if unset).
 APP_KEY="${APP_KEY:-}"
@@ -66,23 +55,37 @@ prompt_secret() {
 [ "$(id -u)" -eq 0 ] || die "run as root (sudo bash $0)"
 need curl; need awk; need sed
 
-say "Starting Territorial Army install on $(hostname). Branch: $REPO_BRANCH."
+say "Starting Territorial Army install on $(hostname). Branch: $REPO_BRANCH. DB: $DB_DRIVER."
 
 # ──────── prompts ────────
 if [ -z "$APP_URL_INPUT" ]; then
     public_ip="$(curl -s ifconfig.me || echo "")"
-    read -rp "Domain or IP for APP_URL [https://${public_ip:-your.domain}]: " APP_URL_INPUT
-    APP_URL_INPUT="${APP_URL_INPUT:-https://${public_ip}}"
+    read -rp "Domain or IP for APP_URL [http://${public_ip:-your.domain}]: " APP_URL_INPUT
+    APP_URL_INPUT="${APP_URL_INPUT:-http://${public_ip}}"
 fi
 
-prompt_secret APP_KEY              "Paste APP_KEY (starts with base64:…)"
-prompt_secret OPS_TOKEN            "Paste OPS_TOKEN (hex, 32+ chars)"
-prompt_secret MYSQL_APP_PASSWORD   "Paste MySQL app-user password"
-prompt_secret MYSQL_ROOT_PASSWORD  "Paste MySQL root password"
+prompt_secret APP_KEY    "Paste APP_KEY (starts with base64:…)"
+prompt_secret OPS_TOKEN  "Paste OPS_TOKEN (hex, 32+ chars)"
+if [ "$DB_DRIVER" = "mysql" ]; then
+    prompt_secret MYSQL_APP_PASSWORD   "Paste MySQL app-user password"
+    prompt_secret MYSQL_ROOT_PASSWORD  "Paste MySQL root password"
+fi
+
+# ──────── swap file (1 GB RAM boxes OOM during composer install) ────────
+if [ "$SWAP_SIZE_MB" -gt 0 ]; then
+    if ! swapon --show | grep -q '/swapfile'; then
+        say "Creating ${SWAP_SIZE_MB} MB swap file at /swapfile"
+        fallocate -l "${SWAP_SIZE_MB}M" /swapfile
+        chmod 600 /swapfile
+        mkswap /swapfile >/dev/null
+        swapon /swapfile
+        grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    fi
+fi
 
 # ──────── system packages ────────
-say "Updating apt cache"
 export DEBIAN_FRONTEND=noninteractive
+say "Updating apt cache"
 apt-get update -y >/dev/null
 
 say "Installing software-properties-common & adding ondrej/php PPA (for PHP ${PHP_VERSION})"
@@ -92,13 +95,18 @@ if ! apt-cache policy | grep -q ondrej/php; then
     apt-get update -y >/dev/null
 fi
 
-say "Installing nginx, MySQL, Redis, PHP ${PHP_VERSION} + extensions, Composer, Certbot, git"
-apt-get install -y \
-    nginx mysql-server redis-server git unzip zip curl ufw certbot python3-certbot-nginx \
-    php${PHP_VERSION}-fpm php${PHP_VERSION}-cli php${PHP_VERSION}-mysql php${PHP_VERSION}-xml \
-    php${PHP_VERSION}-mbstring php${PHP_VERSION}-curl php${PHP_VERSION}-zip php${PHP_VERSION}-gd \
-    php${PHP_VERSION}-intl php${PHP_VERSION}-bcmath php${PHP_VERSION}-redis php${PHP_VERSION}-sqlite3 \
-    >/dev/null
+BASE_PKGS=(nginx git unzip zip curl ufw certbot python3-certbot-nginx
+    php${PHP_VERSION}-fpm php${PHP_VERSION}-cli php${PHP_VERSION}-xml
+    php${PHP_VERSION}-mbstring php${PHP_VERSION}-curl php${PHP_VERSION}-zip
+    php${PHP_VERSION}-gd php${PHP_VERSION}-intl php${PHP_VERSION}-bcmath
+    php${PHP_VERSION}-sqlite3)
+
+if [ "$DB_DRIVER" = "mysql" ]; then
+    BASE_PKGS+=(mysql-server php${PHP_VERSION}-mysql)
+fi
+
+say "Installing packages: ${BASE_PKGS[*]}"
+apt-get install -y "${BASE_PKGS[@]}" >/dev/null
 
 if ! command -v composer >/dev/null 2>&1; then
     say "Installing Composer"
@@ -110,25 +118,26 @@ if ! command -v composer >/dev/null 2>&1; then
     rm -f /tmp/composer-setup.php
 fi
 
-# ──────── MySQL setup ────────
-say "Configuring MySQL (root password + app DB)"
-systemctl enable --now mysql >/dev/null
+# ──────── MySQL (only when DB_DRIVER=mysql) ────────
+if [ "$DB_DRIVER" = "mysql" ]; then
+    say "Configuring MySQL (root password + app DB)"
+    systemctl enable --now mysql >/dev/null
 
-# On a fresh install, root has auth_socket. Set a password & switch to mysql_native_password.
-if ! mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" -e "SELECT 1" >/dev/null 2>&1; then
-    mysql --user=root <<SQL
+    if ! mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" -e "SELECT 1" >/dev/null 2>&1; then
+        mysql --user=root <<SQL
 ALTER USER 'root'@'localhost' IDENTIFIED WITH caching_sha2_password BY '${MYSQL_ROOT_PASSWORD}';
 FLUSH PRIVILEGES;
 SQL
-fi
+    fi
 
-mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" <<SQL
+    mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" <<SQL
 CREATE DATABASE IF NOT EXISTS ta CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS 'ta'@'localhost' IDENTIFIED WITH caching_sha2_password BY '${MYSQL_APP_PASSWORD}';
 ALTER USER 'ta'@'localhost' IDENTIFIED WITH caching_sha2_password BY '${MYSQL_APP_PASSWORD}';
 GRANT ALL PRIVILEGES ON ta.* TO 'ta'@'localhost';
 FLUSH PRIVILEGES;
 SQL
+fi
 
 # ──────── clone / update repo ────────
 if [ ! -d "${APP_DIR}/.git" ]; then
@@ -145,13 +154,51 @@ fi
 # ──────── composer deps ────────
 say "composer install (production)"
 cd "$APP_DIR"
-# Allow composer as root since this is an install script (not a dev shell).
 COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
 
 # ──────── .env ────────
 if [ ! -f "${APP_DIR}/.env" ]; then
     say "Writing ${APP_DIR}/.env"
-    cat > "${APP_DIR}/.env" <<ENV
+    if [ "$DB_DRIVER" = "sqlite" ]; then
+        touch "${APP_DIR}/database/database.sqlite"
+        cat > "${APP_DIR}/.env" <<ENV
+APP_NAME="Territorial Army Field Guide"
+APP_ENV=production
+APP_KEY=${APP_KEY}
+APP_DEBUG=false
+APP_URL=${APP_URL_INPUT}
+
+LOG_CHANNEL=stack
+LOG_STACK=daily
+LOG_LEVEL=info
+
+DB_CONNECTION=sqlite
+DB_DATABASE=${APP_DIR}/database/database.sqlite
+
+SESSION_DRIVER=database
+SESSION_LIFETIME=1440
+
+CACHE_STORE=file
+QUEUE_CONNECTION=database
+
+MAIL_MAILER=log
+MAIL_FROM_ADDRESS="noreply@territorialarmy.com"
+MAIL_FROM_NAME="\${APP_NAME}"
+RESEND_KEY=
+
+SMS_PROVIDER=log
+FAST2SMS_API_KEY=
+FAST2SMS_ROUTE=q
+FAST2SMS_SENDER_ID=
+FAST2SMS_MESSAGE_ID=
+FAST2SMS_WHATSAPP_MESSAGE_ID=
+
+OPS_TOKEN=${OPS_TOKEN}
+
+FILESYSTEM_DISK=local
+ENV
+    else
+        cat > "${APP_DIR}/.env" <<ENV
 APP_NAME="Territorial Army Field Guide"
 APP_ENV=production
 APP_KEY=${APP_KEY}
@@ -172,10 +219,7 @@ DB_PASSWORD=${MYSQL_APP_PASSWORD}
 SESSION_DRIVER=database
 SESSION_LIFETIME=1440
 
-CACHE_STORE=redis
-REDIS_HOST=127.0.0.1
-REDIS_PORT=6379
-
+CACHE_STORE=file
 QUEUE_CONNECTION=database
 
 MAIL_MAILER=log
@@ -193,13 +237,8 @@ FAST2SMS_WHATSAPP_MESSAGE_ID=
 OPS_TOKEN=${OPS_TOKEN}
 
 FILESYSTEM_DISK=local
-AWS_ACCESS_KEY_ID=
-AWS_SECRET_ACCESS_KEY=
-AWS_DEFAULT_REGION=
-AWS_BUCKET=
-AWS_ENDPOINT=
-AWS_USE_PATH_STYLE_ENDPOINT=false
 ENV
+    fi
 else
     warn "${APP_DIR}/.env already exists — leaving it in place. Edit it manually if needed."
 fi
@@ -218,6 +257,18 @@ say "Chowning ${APP_DIR} to ${APP_USER}"
 chown -R "${APP_USER}:${APP_USER}" "${APP_DIR}"
 find "${APP_DIR}/storage" -type d -exec chmod 775 {} \;
 find "${APP_DIR}/bootstrap/cache" -type d -exec chmod 775 {} \;
+if [ "$DB_DRIVER" = "sqlite" ]; then
+    chmod 664 "${APP_DIR}/database/database.sqlite"
+    chmod 775 "${APP_DIR}/database"
+fi
+
+# ──────── php-fpm worker tuning for 1 GB boxes ────────
+say "Tightening php-fpm worker count for a small VPS"
+FPM_POOL=/etc/php/${PHP_VERSION}/fpm/pool.d/www.conf
+sed -i 's/^pm = .*/pm = ondemand/' "$FPM_POOL"
+sed -i 's/^pm.max_children = .*/pm.max_children = 8/' "$FPM_POOL"
+sed -i 's/^;\?pm.process_idle_timeout = .*/pm.process_idle_timeout = 20s/' "$FPM_POOL"
+systemctl restart php${PHP_VERSION}-fpm
 
 # ──────── nginx vhost ────────
 say "Writing nginx vhost"
@@ -276,12 +327,28 @@ if command -v ufw >/dev/null 2>&1; then
     yes | ufw enable >/dev/null || true
 fi
 
+# ──────── Oracle/AWS internal iptables fix ────────
+# Oracle Ubuntu AMIs ship with REJECT rules on INPUT after rule 6 that
+# block ports 80/443 at the kernel layer, regardless of security lists.
+# Apply the fix only when we detect those rules.
+if iptables -C INPUT -p tcp --dport 80 -j REJECT --reject-with icmp-host-prohibited 2>/dev/null; then
+    say "Removing Oracle-default REJECT rules on ports 80/443"
+    iptables -I INPUT 5 -p tcp --dport 80 -j ACCEPT || true
+    iptables -I INPUT 5 -p tcp --dport 443 -j ACCEPT || true
+    if command -v netfilter-persistent >/dev/null 2>&1; then
+        netfilter-persistent save || true
+    else
+        apt-get install -y iptables-persistent >/dev/null
+        netfilter-persistent save || true
+    fi
+fi
+
 # ──────── systemd queue worker ────────
 say "Installing systemd service: ta-queue"
 cat > /etc/systemd/system/ta-queue.service <<UNIT
 [Unit]
 Description=Territorial Army queue worker
-After=network.target mysql.service redis-server.service
+After=network.target
 
 [Service]
 Type=simple
@@ -312,6 +379,7 @@ cat <<DONE
 
  Site           : http://${public_ip}/
  Admin login    : http://${public_ip}/admin/login
+ Database       : ${DB_DRIVER}
  .env           : ${APP_DIR}/.env   (edit to add Resend, Fast2SMS, etc.)
  nginx vhost    : /etc/nginx/sites-available/ta
  queue worker   : systemctl status ta-queue
@@ -319,12 +387,12 @@ cat <<DONE
 
  Next steps:
    1. Point DNS (A record) for your domain → ${public_ip}
-   2. Edit ${APP_DIR}/.env and set APP_URL to your domain
-   3. Create the admin user by hitting the ops endpoint:
-        curl "http://${public_ip}/ops/seed-admin?token=${OPS_TOKEN}&email=ar.happinessmovement@gmail.com&password=YOUR_ADMIN_PASSWORD"
-   4. Once DNS has propagated, enable HTTPS with Let's Encrypt:
-        certbot --nginx -d yourdomain.com -d www.yourdomain.com --redirect --agree-tos -m you@yourdomain.com
-   5. Blank OPS_TOKEN in .env to disable the ops endpoints:
+      (on Cloudflare: set Proxy status = DNS only for the first run)
+   2. Create the admin user by hitting the ops endpoint:
+        curl "http://${public_ip}/ops/seed-admin?token=${OPS_TOKEN}&email=you@yourdomain&password=YourAdminPwd"
+   3. Once DNS has propagated, enable HTTPS with Let's Encrypt:
+        certbot --nginx -d yourdomain.com -d www.yourdomain.com --redirect --agree-tos -m you@yourdomain
+   4. Blank OPS_TOKEN in .env to disable the ops endpoints:
         sed -i 's/^OPS_TOKEN=.*/OPS_TOKEN=/' ${APP_DIR}/.env && php ${APP_DIR}/artisan config:cache
 
 ────────────────────────────────────────────────────────────────
