@@ -143,6 +143,7 @@ SQL
 fi
 
 # ──────── clone / update repo ────────
+git config --global --add safe.directory "$APP_DIR"
 if [ ! -d "${APP_DIR}/.git" ]; then
     say "Cloning ${REPO_URL} (branch ${REPO_BRANCH}) into ${APP_DIR}"
     mkdir -p "$(dirname "$APP_DIR")"
