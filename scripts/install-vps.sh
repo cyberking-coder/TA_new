@@ -44,7 +44,10 @@ die()  { printf "\033[1;31m!!\033[0m %s\n" "$*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "missing required command: $1"; }
 
 prompt_secret() {
-    local var="$1" prompt="$2" existing="${!var:-}"
+    local var="$1"
+    local prompt="$2"
+    local existing=""
+    eval "existing=\"\${$var:-}\""
     if [ -n "$existing" ]; then return 0; fi
     read -rsp "$prompt: " value
     echo
