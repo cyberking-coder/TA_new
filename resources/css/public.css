@@ -20,7 +20,9 @@ h1,h2,p{margin-top:0}h1,h2{font-family:var(--serif);font-weight:400}
 .hero{position:relative;isolation:isolate;background:#162e28;color:var(--white);overflow:hidden}
 .landscape,.hero.has-image::after{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
 .landscape{object-fit:cover;object-position:74% 20%}
-.hero.has-image::after{content:"";z-index:-1;background:linear-gradient(90deg,rgba(12,31,26,.98),rgba(14,35,28,.92) 24%,rgba(16,33,25,.70) 43%,rgba(21,35,27,.14) 68%,transparent 83%)}
+.hero.has-image::after{content:"";z-index:-1;background:linear-gradient(90deg,rgba(12,31,26,.98),rgba(14,35,28,.92) 32%,rgba(16,33,25,.78) 52%,rgba(21,35,27,.42) 75%,rgba(16,33,25,.18) 92%)}
+.hero h1{text-shadow:0 2px 14px rgba(8,22,18,.55)}
+.hero .lede{text-shadow:0 1px 8px rgba(8,22,18,.65)}
 .hero-inner{padding:clamp(40px,4.5vw,78px) 0 clamp(42px,4.7vw,82px)}
 .eyebrow,.route-inner>h2{font:600 10px/1.4 var(--sans);letter-spacing:.18em;text-transform:uppercase}
 .eyebrow{color:#f0d7a9;display:flex;align-items:center;gap:12px;margin-bottom:19px}
@@ -79,7 +81,8 @@ footer{background:#1a3229;color:#ececdd}.foot{gap:25px;flex-wrap:wrap;padding-bl
 }
 .book-feature .eyebrow {margin:0 0 18px;color:#eccc8a}
 .book-body {display:grid;grid-template-columns:minmax(0,1fr) 25%;align-items:center;gap:12px;padding:0 2px 20px 0}
-.book-body h2 {font-size:clamp(28px,9cqi,47px);margin:0;line-height:1.01;letter-spacing:-.048em;text-wrap:balance}
+.book-body h2 {font-size:clamp(28px,9cqi,47px);margin:0;line-height:1.01;letter-spacing:-.048em;text-wrap:balance;color:#fff8e6;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.book-feature .book-link{color:#fff8e6}
 .book-edition {margin:12px 0 0;color:#dddcc8;font-size:14px}
 .content-panel .book-edition {color:var(--muted);margin:0 0 16px}
 .book-jacket,.book-image {transform:rotate(8deg);width:92%;justify-self:center;box-shadow:4px 5px 7px #0c1d1559;border-radius:1px}
