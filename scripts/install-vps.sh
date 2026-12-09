@@ -281,6 +281,10 @@ FPM_POOL=/etc/php/${PHP_VERSION}/fpm/pool.d/www.conf
 sed -i 's/^pm = .*/pm = ondemand/' "$FPM_POOL"
 sed -i 's/^pm.max_children = .*/pm.max_children = 8/' "$FPM_POOL"
 sed -i 's/^;\?pm.process_idle_timeout = .*/pm.process_idle_timeout = 20s/' "$FPM_POOL"
+# Raise upload limits — default 2M blocks hero image uploads.
+PHP_INI=/etc/php/${PHP_VERSION}/fpm/php.ini
+sed -i 's/^upload_max_filesize = .*/upload_max_filesize = 32M/' "$PHP_INI"
+sed -i 's/^post_max_size = .*/post_max_size = 32M/' "$PHP_INI"
 systemctl restart php${PHP_VERSION}-fpm
 
 # ──────── nginx vhost ────────
