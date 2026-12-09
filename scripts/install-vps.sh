@@ -247,9 +247,18 @@ else
     warn "${APP_DIR}/.env already exists — leaving it in place. Edit it manually if needed."
 fi
 
-# ──────── migrations + caches ────────
+# ──────── migrations + seeds + caches ────────
 say "Running migrations + optimising caches"
+# psysh / artisan tinker needs a writable config dir for www-data
+mkdir -p /var/www/.config /var/www/.cache
+chown -R "${APP_USER}:${APP_USER}" /var/www/.config /var/www/.cache
 php artisan migrate --force
+# Seed only when the pages table is empty — keeps re-runs idempotent.
+page_count="$(php artisan tinker --execute="echo \App\Models\Page::count();" 2>/dev/null | tail -n1 | tr -d '[:space:]')"
+if [ "${page_count:-0}" = "0" ]; then
+    say "Seeding static content (pages, policies, demo data)"
+    php artisan db:seed --force || true
+fi
 php artisan storage:link || true
 php artisan view:clear
 php artisan config:cache
