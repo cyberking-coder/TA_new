@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\AlertsSubscribedMail;
 use App\Models\AppSetting;
 use App\Models\Exam;
 use App\Models\OfficerSubscriber;
@@ -13,6 +14,8 @@ use App\Services\Subscriptions\SubscriptionService;
 use App\Support\MobileNumber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class AlertsController extends Controller
 {
@@ -90,7 +93,25 @@ class AlertsController extends Controller
             $row->verified_at = now();
         }
 
+        $wasNewSubscription = ! $row->exists || $row->getOriginal('unsubscribed_at') !== null;
         $row->save();
+
+        if ($wasNewSubscription && ! empty($row->email)) {
+            try {
+                Mail::to($row->email)->send(new AlertsSubscribedMail(
+                    firstName: $row->first_name ?? '',
+                    audience: $data['audience'],
+                    mobile: $canon,
+                    unsubscribeUrl: route('alerts.'.$data['audience']),
+                ));
+            } catch (\Throwable $e) {
+                Log::warning('alerts-subscribed mail failed', [
+                    'email' => $row->email,
+                    'audience' => $data['audience'],
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
 
         return redirect()->route('alerts.'.$data['audience'])
             ->with('flash_ok', 'Subscribed. You will receive SMS alerts for '.($data['audience'] === 'gd' ? 'GD / Rally / Soldier' : 'Officer Entry').' notifications on '.$canon.'.');
