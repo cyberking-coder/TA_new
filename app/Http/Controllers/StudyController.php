@@ -47,15 +47,25 @@ class StudyController extends Controller
         $buyer = Auth::guard('buyer')->user();
         abort_unless($buyer, 403);
 
-        $editionIds = Entitlement::query()
+        $entitledEditionIds = Entitlement::query()
             ->where('buyer_id', $buyer->id)
             ->active()
-            ->pluck('book_edition_id');
+            ->pluck('book_edition_id')
+            ->all();
 
+        // Show every published material. A material with no book_edition_id
+        // is open to all signed-in buyers. A material tied to an edition
+        // the buyer owns is openable; otherwise it is shown as "locked"
+        // so the buyer knows it exists and how to get access.
         $materials = StudyMaterial::query()->published()
-            ->whereIn('book_edition_id', $editionIds)
-            ->with('pdf')
-            ->get();
+            ->with(['pdf', 'bookEdition'])
+            ->orderByDesc('published_at')
+            ->get()
+            ->map(function ($m) use ($entitledEditionIds) {
+                $m->is_locked = $m->book_edition_id
+                    && ! in_array($m->book_edition_id, $entitledEditionIds, true);
+                return $m;
+            });
 
         return view('study.index', [
             'title' => 'Study materials — Territorial Army exam guide',
@@ -80,15 +90,17 @@ class StudyController extends Controller
         abort_unless($buyer, 403);
 
         $mat = StudyMaterial::query()->published()->with('pdf')->findOrFail($material);
-        if (!$mat->pdf || !$mat->book_edition_id) abort(404);
+        if (!$mat->pdf) abort(404);
 
-        $hasEntitlement = Entitlement::query()
-            ->where('buyer_id', $buyer->id)
-            ->where('book_edition_id', $mat->book_edition_id)
-            ->active()
-            ->exists();
-
-        abort_unless($hasEntitlement, 403, 'no entitlement for this study material');
+        // A material with no book_edition_id is open to all signed-in buyers.
+        if ($mat->book_edition_id) {
+            $hasEntitlement = Entitlement::query()
+                ->where('buyer_id', $buyer->id)
+                ->where('book_edition_id', $mat->book_edition_id)
+                ->active()
+                ->exists();
+            abort_unless($hasEntitlement, 403, 'no entitlement for this study material');
+        }
 
         if (!Storage::disk('private')->exists($mat->pdf->path)) {
             abort(404, 'file missing');
