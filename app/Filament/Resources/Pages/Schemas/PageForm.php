@@ -3,9 +3,9 @@
 namespace App\Filament\Resources\Pages\Schemas;
 
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
@@ -37,10 +37,17 @@ class PageForm
                 TextInput::make('menu_label')
                     ->maxLength(80)
                     ->helperText('Optional. Shown in nav menus instead of the full title.'),
-                Textarea::make('body')
+                RichEditor::make('body')
                     ->required()
-                    ->rows(10)
                     ->columnSpanFull()
+                    ->toolbarButtons([
+                        'bold', 'italic', 'underline', 'strike', 'link',
+                        'bulletList', 'orderedList', 'h2', 'h3', 'blockquote',
+                        'codeBlock', 'attachFiles', 'undo', 'redo',
+                    ])
+                    ->fileAttachmentsDisk('public')
+                    ->fileAttachmentsDirectory('page-attachments')
+                    ->fileAttachmentsVisibility('public')
                     ->live(onBlur: true)
                     ->afterStateUpdated(function ($state, $get, $set) {
                         if (blank($get('seo_description'))) {

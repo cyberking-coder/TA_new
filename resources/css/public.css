@@ -27,7 +27,7 @@ h1,h2,p{margin-top:0}h1,h2{font-family:var(--serif);font-weight:400}
 .eyebrow,.route-inner>h2{font:600 10px/1.4 var(--sans);letter-spacing:.18em;text-transform:uppercase}
 .eyebrow{color:#f0d7a9;display:flex;align-items:center;gap:12px;margin-bottom:19px}
 .eyebrow::before{content:"";background:var(--brass);height:1px;width:31px}
-.hero h1{font-size:clamp(66px,6.7vw,107px);line-height:.99;letter-spacing:-.063em;margin:0}
+.hero h1{font-size:clamp(66px,6.7vw,107px);line-height:.99;letter-spacing:-.063em;margin:0;color:#f6efdc}
 .hero em{color:var(--brass);font-weight:400}.lede{font-size:17px;color:var(--muted)}
 .hero .lede{color:#f0efe3;font:16px/1.55 var(--sans);max-width:46ch;margin:19px 0 24px}
 .hero-actions{gap:25px}.hero .button{background:#efd3a0;color:#172e25;padding:13px 18px}
