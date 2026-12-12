@@ -14,6 +14,12 @@
     </div>
 
     <section class="wrap panel">
+        @if (session('status'))
+            <div class="reading" role="status" style="border-left:4px solid #2a6b2a;margin-bottom:20px">
+                {{ session('status') }}
+            </div>
+        @endif
+
         @if ($materials->isEmpty())
             <div class="reading">
                 <p>No study materials match your current entitlements. If you believe this is wrong, write to <a href="{{ url('/pages/contact-us') }}">contact us</a> with your order reference.</p>

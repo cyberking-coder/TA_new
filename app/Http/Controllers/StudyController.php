@@ -166,8 +166,11 @@ class StudyController extends Controller
             'description' => 'If your details match a buyer account, a password-setup link is on its way.',
             'canonical' => url()->current(),
             'robots' => 'noindex',
+            'tone'    => 'inbox',
             'heading' => 'Check your inbox',
-            'blurb' => 'If your order reference and email match an account on record, we have just sent a fresh password-setup link to that email. The link expires in 48 hours and works once.',
+            'blurb'   => 'If your order reference and email match an account on record, we have just sent a password-setup link to that email. The link expires in 48 hours and works once.',
+            'cta'     => ['url' => route('study.login'), 'label' => 'Back to study login'],
+            'help'    => 'Nothing arrived? Check your spam folder, then write to <a href="'.url('/pages/contact-us').'">contact us</a> with your order reference.',
         ]);
     }
 
@@ -184,10 +187,9 @@ class StudyController extends Controller
 
     public function resetSubmit(Request $request, string $token)
     {
-        $data = $request->validate([
-            'password' => 'required|string|min:10|max:72|confirmed',
-        ]);
-
+        // Check token validity BEFORE validating the password, so a weak
+        // password on a still-valid link doesn't bounce the user through a
+        // confusing "expired" page.
         $reset = BuyerPasswordReset::query()->where('token_hash', hash('sha256', $token))->first();
         if (!$reset || !$reset->isValid()) {
             return view('study.reset-outcome', [
@@ -195,10 +197,19 @@ class StudyController extends Controller
                 'description' => 'This reset link is no longer valid.',
                 'canonical' => url()->current(),
                 'robots' => 'noindex',
+                'tone'    => 'error',
                 'heading' => 'Reset link expired',
-                'blurb' => 'This reset link is no longer valid. Please request a new one from the study login page.',
+                'blurb'   => 'This setup link has already been used or has passed its 48-hour window. Request a fresh one from the study login page — it arrives within a minute.',
+                'cta'     => ['url' => route('study.login'), 'label' => 'Request a new link'],
             ]);
         }
+
+        $data = $request->validate([
+            'password' => 'required|string|min:8|max:72|confirmed',
+        ], [
+            'password.min' => 'Password must be at least 8 characters.',
+            'password.confirmed' => 'The two passwords do not match.',
+        ]);
 
         $buyer = $reset->buyer_id ? Buyer::find($reset->buyer_id) : null;
         if (!$buyer) abort(404);
@@ -206,13 +217,11 @@ class StudyController extends Controller
         $buyer->update(['password_hash' => Hash::make($data['password'])]);
         $reset->update(['used_at' => now()]);
 
-        return view('study.reset-outcome', [
-            'title' => 'Password set',
-            'description' => 'Your password has been set.',
-            'canonical' => url()->current(),
-            'robots' => 'noindex',
-            'heading' => 'Password set',
-            'blurb' => 'You can now sign in with your order reference as the login id and the password you just set.',
-        ]);
+        // Auto-login so the buyer lands straight in their library rather
+        // than being sent back to type the password they just set.
+        Auth::guard('buyer')->login($buyer);
+        $buyer->update(['last_login_at' => now()]);
+
+        return redirect()->route('study.index')->with('status', 'Password saved. Welcome to your study library.');
     }
 }
