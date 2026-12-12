@@ -4,9 +4,10 @@ namespace App\Filament\Resources\Books\Schemas;
 
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Str;
 
 class BookForm
 {
@@ -14,13 +15,27 @@ class BookForm
     {
         return $schema
             ->components([
-                TextInput::make('slug')
-                    ->required(),
                 TextInput::make('title')
-                    ->required(),
+                    ->required()
+                    ->live(onBlur: true)
+                    ->afterStateUpdated(fn ($state, $get, $set) =>
+                        blank($get('slug')) ? $set('slug', Str::slug((string) $state)) : null
+                    ),
+                TextInput::make('slug')
+                    ->required()
+                    ->unique(table: 'books', column: 'slug', ignoreRecord: true)
+                    ->helperText('URL part. Auto-filled from title; keep lowercase letters, numbers, hyphens.'),
                 TextInput::make('author'),
-                Textarea::make('description')
-                    ->columnSpanFull(),
+                RichEditor::make('description')
+                    ->columnSpanFull()
+                    ->toolbarButtons([
+                        'bold', 'italic', 'underline', 'strike', 'link',
+                        'bulletList', 'orderedList', 'h2', 'h3', 'blockquote',
+                        'attachFiles', 'undo', 'redo',
+                    ])
+                    ->fileAttachmentsDisk('public')
+                    ->fileAttachmentsDirectory('book-attachments')
+                    ->fileAttachmentsVisibility('public'),
                 FileUpload::make('cover_path')
                     ->label('Cover image')
                     ->image()

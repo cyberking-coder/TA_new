@@ -16,4 +16,8 @@ class ListBooks extends ListRecords
             CreateAction::make(),
         ];
     }
+    public function getSubheading(): ?string
+    {
+        return 'Books you sell on the public site. Each book has a URL slug, price, stock, and shows on its own page with reviews and a Buy button.';
+    }
 }

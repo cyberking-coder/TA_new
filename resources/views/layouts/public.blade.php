@@ -7,7 +7,10 @@
     <meta name="description" content="{{ $description ?? 'Independent exam information and preparation guide for the Territorial Army.' }}">
     <link rel="canonical" href="{{ $canonical ?? url()->current() }}">
     @isset($robots)<meta name="robots" content="{{ $robots }}">@endisset
-    <link rel="icon" href="/assets/mark.svg">
+    <link rel="icon" type="image/svg+xml" href="/assets/mark.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/mark.svg">
+    <link rel="apple-touch-icon" href="/assets/mark.svg">
+    <link rel="mask-icon" href="/assets/mark.svg" color="#172e25">
 
     @php
         $ogTitle = $title ?? 'Territorial Army Field Guide';
@@ -26,17 +29,19 @@
     <meta name="twitter:description" content="{{ $ogDesc }}">
     <meta name="twitter:image" content="{{ $ogImage }}">
     <meta name="theme-color" content="#172e25">
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/display.woff2">
-    <link rel="stylesheet" href="/assets/field-guide.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600;700&display=swap">
+    @vite(['resources/css/app.css', 'resources/css/public.css', 'resources/js/public.js'])
     @isset($jsonLd)
         <script type="application/ld+json">{!! json_encode($jsonLd, JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE) !!}</script>
     @endisset
-    <script defer src="/assets/field-guide.js"></script>
 </head>
-<body>
+<body class="page-shell">
     <a class="skip" href="#main">Skip to content</a>
     @include('partials.header', ['current' => $nav ?? null])
-    <main id="main">
+    <main id="main" class="page-main">
+        @include('partials.flash')
         @yield('content')
         {{ $slot ?? '' }}
     </main>

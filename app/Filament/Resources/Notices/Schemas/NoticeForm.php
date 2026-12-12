@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Notices\Schemas;
 
 use App\Models\Notice;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
@@ -36,9 +37,16 @@ class NoticeForm
                         ->maxLength(500)
                         ->rows(3)
                         ->columnSpanFull(),
-                    Textarea::make('body')
-                        ->rows(8)
-                        ->columnSpanFull(),
+                    RichEditor::make('body')
+                        ->columnSpanFull()
+                        ->toolbarButtons([
+                            'bold', 'italic', 'underline', 'strike', 'link',
+                            'bulletList', 'orderedList', 'h2', 'h3', 'blockquote',
+                            'attachFiles', 'undo', 'redo',
+                        ])
+                        ->fileAttachmentsDisk('public')
+                        ->fileAttachmentsDirectory('notice-attachments')
+                        ->fileAttachmentsVisibility('public'),
                 ])
                 ->columns(2),
 

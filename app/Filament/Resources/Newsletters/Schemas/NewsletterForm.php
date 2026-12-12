@@ -3,9 +3,9 @@
 namespace App\Filament\Resources\Newsletters\Schemas;
 
 use App\Models\Newsletter;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -33,11 +33,18 @@ class NewsletterForm
             Section::make('Content')
                 ->schema([
                     TextInput::make('subject')->required()->maxLength(200),
-                    Textarea::make('body_html')
-                        ->label('Body (HTML)')
+                    RichEditor::make('body_html')
+                        ->label('Body')
                         ->required()
-                        ->rows(12)
-                        ->columnSpanFull(),
+                        ->columnSpanFull()
+                        ->toolbarButtons([
+                            'bold', 'italic', 'underline', 'strike', 'link',
+                            'bulletList', 'orderedList', 'h2', 'h3', 'blockquote',
+                            'attachFiles', 'undo', 'redo',
+                        ])
+                        ->fileAttachmentsDisk('public')
+                        ->fileAttachmentsDirectory('newsletter-attachments')
+                        ->fileAttachmentsVisibility('public'),
                 ]),
         ]);
     }

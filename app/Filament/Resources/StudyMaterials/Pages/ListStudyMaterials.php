@@ -16,4 +16,8 @@ class ListStudyMaterials extends ListRecords
             CreateAction::make(),
         ];
     }
+    public function getSubheading(): ?string
+    {
+        return 'Paid study material (PDFs, videos) gated behind the Study login. Assign a material to a buyer after their order is shipped.';
+    }
 }

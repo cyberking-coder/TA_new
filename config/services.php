@@ -49,10 +49,15 @@ return [
     //   q    -> Quick Transactional (no DLT needed, pricier, ok for OTP)
     //   dlt  -> DLT-registered sender; set DLT message_id + sender_id
     'fast2sms' => [
-        'api_key'    => env('FAST2SMS_API_KEY'),
-        'route'      => env('FAST2SMS_ROUTE', 'q'),
-        'sender_id'  => env('FAST2SMS_SENDER_ID'),
-        'message_id' => env('FAST2SMS_MESSAGE_ID'),
+        'api_key'             => env('FAST2SMS_API_KEY'),
+        'route'               => env('FAST2SMS_ROUTE', 'q'),
+        'sender_id'           => env('FAST2SMS_SENDER_ID'),
+        'message_id'          => env('FAST2SMS_MESSAGE_ID'),
+        // Optional: approved Fast2SMS WhatsApp template id. When set, the
+        // subscribe form shows a "Send WhatsApp OTP" button in addition to
+        // the default SMS button; the template must take the 6-digit code
+        // as its single {{1}} variable.
+        'whatsapp_message_id' => env('FAST2SMS_WHATSAPP_MESSAGE_ID'),
     ],
 
     // Google reCAPTCHA -- optional bot shield on the public review form.

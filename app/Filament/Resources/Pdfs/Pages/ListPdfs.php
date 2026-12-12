@@ -16,4 +16,8 @@ class ListPdfs extends ListRecords
             CreateAction::make(),
         ];
     }
+    public function getSubheading(): ?string
+    {
+        return 'PDF documents uploaded to the site — notifications, syllabi, sample question papers. Attach a PDF to a Page or Notice to show a download button.';
+    }
 }

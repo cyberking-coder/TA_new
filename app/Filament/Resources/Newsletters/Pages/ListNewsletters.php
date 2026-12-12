@@ -16,4 +16,8 @@ class ListNewsletters extends ListRecords
             CreateAction::make(),
         ];
     }
+    public function getSubheading(): ?string
+    {
+        return 'Compose and send one-off emails to Officer or Soldier subscriber lists. Always use "Send test" first to proof the HTML in your own inbox.';
+    }
 }

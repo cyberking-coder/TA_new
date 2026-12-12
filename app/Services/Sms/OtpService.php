@@ -10,27 +10,57 @@ use Illuminate\Support\Facades\DB;
  *
  * Rules:
  *  - 10-minute TTL per code; 5 wrong attempts invalidates the row.
+ *  - 90-second cooldown between consecutive sends to the same mobile.
  *  - Max 3 sends per mobile per audience per hour.
  *  - Previous unused rows for the same (audience, mobile) are expired
  *    when a new one is issued, so there's always at most one live code.
  *  - Codes are stored as SHA-256 hashes; the clear-text code exists only
  *    on the response from send() so the controller can hand it off to
  *    the SMS provider.
+ *  - Channel: 'sms' (default) or 'whatsapp'. When WhatsApp is requested
+ *    but not supported by the configured provider, the provider falls
+ *    back to SMS and reports the actual channel used.
  */
 class OtpService
 {
     public const TTL_MINUTES = 10;
     public const MAX_SEND_PER_HOUR = 3;
     public const MAX_WRONG_ATTEMPTS = 5;
+    public const RESEND_COOLDOWN_SECONDS = 90;
 
     public function __construct(private readonly SmsProvider $sms) {}
 
+    public function provider(): SmsProvider
+    {
+        return $this->sms;
+    }
+
     /**
-     * @return array{status: 'sent'|'rate_limited'|'failed', message?: string}
+     * @return array{status: 'sent'|'cooldown'|'rate_limited'|'failed', message?: string, retry_after?: int, channel?: string}
      */
-    public function send(string $audience, string $mobile, ?string $ip = null): array
+    public function send(string $audience, string $mobile, ?string $ip = null, string $channel = 'sms'): array
     {
         $mobile = $this->normalise($mobile);
+        $channel = in_array($channel, ['sms', 'whatsapp'], true) ? $channel : 'sms';
+
+        // Cooldown: block any resend within RESEND_COOLDOWN_SECONDS of the last send.
+        $mostRecent = MobileOtp::query()
+            ->where('audience', $audience)
+            ->where('mobile', $mobile)
+            ->orderByDesc('id')
+            ->first();
+        if ($mostRecent && $mostRecent->last_sent_at) {
+            $elapsed = (int) now()->diffInSeconds($mostRecent->last_sent_at, false);
+            $elapsed = abs($elapsed);
+            if ($elapsed < self::RESEND_COOLDOWN_SECONDS) {
+                $remaining = self::RESEND_COOLDOWN_SECONDS - $elapsed;
+                return [
+                    'status' => 'cooldown',
+                    'retry_after' => $remaining,
+                    'message' => "Please wait {$remaining} seconds before requesting another OTP.",
+                ];
+            }
+        }
 
         $sendsLastHour = MobileOtp::query()
             ->where('audience', $audience)
@@ -43,7 +73,7 @@ class OtpService
 
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-        return DB::transaction(function () use ($audience, $mobile, $ip, $code) {
+        return DB::transaction(function () use ($audience, $mobile, $ip, $code, $channel) {
             // Expire any live code for this mobile+audience.
             MobileOtp::query()
                 ->where('audience', $audience)
@@ -55,6 +85,7 @@ class OtpService
             MobileOtp::create([
                 'audience' => $audience,
                 'mobile' => $mobile,
+                'channel' => $channel,
                 'code_hash' => hash('sha256', $code),
                 'expires_at' => now()->addMinutes(self::TTL_MINUTES),
                 'send_count' => 1,
@@ -63,7 +94,8 @@ class OtpService
             ]);
 
             $message = "Your Territorial Army alerts verification code is $code. It expires in ".self::TTL_MINUTES." minutes. Do not share.";
-            $r = $this->sms->send($mobile, $message);
+            $r = $this->sms->send($mobile, $message, $channel);
+            $actualChannel = $r['channel'] ?? $channel;
 
             MobileOtp::query()
                 ->where('audience', $audience)
@@ -71,15 +103,24 @@ class OtpService
                 ->whereNull('verified_at')
                 ->latest('id')->limit(1)
                 ->update([
+                    'channel' => $actualChannel,
                     'provider' => $r['provider'] ?? null,
                     'provider_response' => substr((string) ($r['response'] ?? $r['error'] ?? ''), 0, 240),
                 ]);
 
             if (!$r['ok']) {
-                return ['status' => 'failed', 'message' => 'Could not send the SMS right now: '.($r['error'] ?? 'unknown error')];
+                return [
+                    'status' => 'failed',
+                    'channel' => $actualChannel,
+                    'message' => 'Could not send the OTP right now: '.($r['error'] ?? 'unknown error'),
+                ];
             }
 
-            return ['status' => 'sent'];
+            return [
+                'status' => 'sent',
+                'channel' => $actualChannel,
+                'retry_after' => self::RESEND_COOLDOWN_SECONDS,
+            ];
         });
     }
 
