@@ -90,7 +90,6 @@ class ExamsTable
                         ->label('Notify registrants — result published')
                         ->icon('heroicon-o-envelope')
                         ->color('primary')
-                        ->visible(fn (Exam $r) => $r->resultRegistrations()->count() > 0)
                         ->requiresConfirmation()
                         ->modalHeading(fn (Exam $r) => "Email all {$r->resultRegistrations()->count()} registrants for {$r->name}?")
                         ->modalDescription('Every registrant for this examination will receive an email with their roll number and (optionally) a link to the result page or a short message from you.')
@@ -110,6 +109,14 @@ class ExamsTable
                         ])
                         ->action(function (Exam $r, array $data) {
                             $registrations = $r->resultRegistrations()->get();
+                            if ($registrations->isEmpty()) {
+                                Notification::make()
+                                    ->title('No registrants to notify')
+                                    ->body("No one has registered for \"{$r->name}\" yet.")
+                                    ->warning()
+                                    ->send();
+                                return;
+                            }
                             $sent = 0;
                             $failed = 0;
 
