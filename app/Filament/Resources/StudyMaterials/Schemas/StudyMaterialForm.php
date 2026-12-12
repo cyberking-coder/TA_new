@@ -2,12 +2,12 @@
 
 namespace App\Filament\Resources\StudyMaterials\Schemas;
 
-use Filament\Forms\Components\DateTimePicker;
+use App\Models\StudyMaterial;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Str;
 
 class StudyMaterialForm
 {
@@ -17,26 +17,42 @@ class StudyMaterialForm
             ->components([
                 TextInput::make('title')
                     ->required()
-                    ->live(onBlur: true)
-                    ->afterStateUpdated(fn ($state, $get, $set) =>
-                        blank($get('slug')) ? $set('slug', Str::slug((string) $state)) : null
-                    ),
-                TextInput::make('slug')
-                    ->required()
-                    ->unique(table: 'study_materials', column: 'slug', ignoreRecord: true)
-                    ->helperText('URL part. Auto-filled from title; keep lowercase letters, numbers, hyphens.'),
-                Textarea::make('description')
+                    ->maxLength(200)
                     ->columnSpanFull(),
+
+                Textarea::make('description')
+                    ->rows(3)
+                    ->placeholder('Optional. A line or two that explains what this material covers.')
+                    ->columnSpanFull(),
+
                 Select::make('pdf_id')
-                    ->relationship('pdf', 'title'),
-                Select::make('exam_id')
-                    ->relationship('exam', 'name'),
-                Select::make('book_edition_id')
-                    ->relationship('bookEdition', 'id'),
-                TextInput::make('status')
+                    ->relationship('pdf', 'title')
                     ->required()
-                    ->default('draft'),
-                DateTimePicker::make('published_at'),
-            ]);
+                    ->searchable()
+                    ->preload()
+                    ->label('PDF file')
+                    ->helperText('Pick the file from the PDFs library.'),
+
+                Select::make('book_edition_id')
+                    ->relationship('bookEdition', 'id')
+                    ->searchable()
+                    ->preload()
+                    ->label('Book edition (optional)')
+                    ->helperText('Leave empty to open for every signed-in buyer. Pick a book edition to limit access to buyers of that book.'),
+
+                Toggle::make('status')
+                    ->label('Published')
+                    ->helperText('On = live on /study. Off = draft (hidden from buyers).')
+                    ->inline(false)
+                    ->default(false)
+                    ->columnSpanFull()
+                    ->dehydrateStateUsing(fn ($state) =>
+                        $state ? StudyMaterial::STATUS_PUBLISHED : StudyMaterial::STATUS_DRAFT
+                    )
+                    ->afterStateHydrated(fn (Toggle $component, $state) =>
+                        $component->state($state === StudyMaterial::STATUS_PUBLISHED)
+                    ),
+            ])
+            ->columns(2);
     }
 }
