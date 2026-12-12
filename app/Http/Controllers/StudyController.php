@@ -102,19 +102,25 @@ class StudyController extends Controller
             abort_unless($hasEntitlement, 403, 'no entitlement for this study material');
         }
 
-        // Use whichever disk the PDF record names; default to 'private'.
-        $disk = $mat->pdf->disk ?: 'private';
-        if (!Storage::disk($disk)->exists($mat->pdf->path)) {
+        // All PDFs are physically uploaded to the "public" filesystem disk by
+        // the admin FileUpload component; the pdf->disk column is a POLICY
+        // marker only. We've already enforced buyer auth + entitlement above
+        // and the route itself is a 60-second signed URL, so stream the bytes
+        // from wherever the file actually lives.
+        $storageDisk = Storage::disk('public')->exists($mat->pdf->path) ? 'public'
+            : (Storage::disk('private')->exists($mat->pdf->path) ? 'private' : null);
+
+        if (! $storageDisk) {
             \Log::warning('study download: file missing', [
                 'material_id' => $mat->id,
                 'pdf_id' => $mat->pdf->id,
-                'disk' => $disk,
+                'policy_disk' => $mat->pdf->disk,
                 'path' => $mat->pdf->path,
             ]);
             abort(404, 'file missing');
         }
 
-        return Storage::disk($disk)->download($mat->pdf->path, $mat->title.'.pdf');
+        return Storage::disk($storageDisk)->download($mat->pdf->path, $mat->title.'.pdf');
     }
 
     public function signedUrlFor(int $materialId): string
