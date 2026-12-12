@@ -70,10 +70,12 @@ Route::get('/alerts/officer',  fn () => app(AlertsController::class)->audienceFo
 Route::get('/alerts/soldier',  fn () => redirect()->route('alerts.gd'))->name('alerts.soldier'); // legacy alias
 Route::post('/alerts/subscribe',   [AlertsController::class, 'subscribeAudience'])->middleware('throttle:10,60')->name('alerts.subscribe');
 Route::post('/alerts/unsubscribe', [AlertsController::class, 'unsubscribeAudience'])->middleware('throttle:10,60')->name('alerts.unsubscribe');
+Route::get('/alerts/subscribed/{audience}', [AlertsController::class, 'subscribedConfirmation'])->name('alerts.subscribed');
 
 // Result-notification registration (visibility controlled by app_settings.result_notification_enabled).
 Route::get('/result/register',  [AlertsController::class, 'resultForm'])->name('result.form');
 Route::post('/result/register', [AlertsController::class, 'registerResult'])->middleware('throttle:10,60')->name('result.register');
+Route::get('/result/registered', [AlertsController::class, 'resultRegisteredConfirmation'])->name('result.registered');
 
 // Shared OTP endpoints (gated by app_settings.otp_enabled).
 Route::post('/alerts/otp/send',   [AlertsController::class, 'sendOtp'])->middleware('throttle:3,60')->name('alerts.otp.send');

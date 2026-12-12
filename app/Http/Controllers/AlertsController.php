@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\AlertsSubscribedMail;
+use App\Mail\ResultRegisteredMail;
 use App\Models\AppSetting;
 use App\Models\Exam;
 use App\Models\OfficerSubscriber;
@@ -113,8 +114,44 @@ class AlertsController extends Controller
             }
         }
 
-        return redirect()->route('alerts.'.$data['audience'])
-            ->with('flash_ok', 'Subscribed. You will receive SMS alerts for '.($data['audience'] === 'gd' ? 'GD / Rally / Soldier' : 'Officer Entry').' notifications on '.$canon.'.');
+        return redirect()->route('alerts.subscribed', ['audience' => $data['audience']])
+            ->with('subscribed_payload', [
+                'first_name' => $row->first_name ?? '',
+                'email'      => $row->email,
+                'mobile'     => $canon,
+            ]);
+    }
+
+    public function subscribedConfirmation(string $audience)
+    {
+        abort_unless(in_array($audience, ['gd', 'officer'], true), 404);
+
+        $payload = session('subscribed_payload');
+        if (! $payload) {
+            return redirect()->route('alerts.'.$audience);
+        }
+
+        $audienceLabel = $audience === 'gd' ? 'GD / Rally / Soldier' : 'Civilian Officer';
+
+        return view('alerts.registered', [
+            'title'        => "You're subscribed — {$audienceLabel} alerts",
+            'description'  => "Confirmation that you're subscribed to {$audienceLabel} SMS alerts from the Territorial Army exam guide.",
+            'eyebrow'      => 'Subscription confirmed',
+            'heading'      => "You're subscribed.",
+            'lede'         => "We'll email you at the address below and send SMS alerts to your mobile whenever there's a recruitment notice, admit card, or result for the {$audienceLabel} audience.",
+            'backUrl'      => route('alerts.'.$audience),
+            'details'      => array_filter([
+                'Audience'   => $audienceLabel,
+                'Name'       => $payload['first_name'] ?? null,
+                'Mobile'     => $payload['mobile'] ?? null,
+                'Email'      => $payload['email'] ?? null,
+            ]),
+            'note'         => 'A confirmation email has been sent to '.($payload['email'] ?? 'your address').'. If you do not see it within a minute, check your spam folder.',
+            'primaryUrl'   => route('home'),
+            'primaryLabel' => 'Back to home',
+            'secondaryUrl' => route('alerts.'.$audience),
+            'secondaryLabel' => 'Manage subscription',
+        ]);
     }
 
     public function unsubscribeAudience(Request $request)
@@ -193,20 +230,72 @@ class AlertsController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($data, $canon) {
+        $email = strtolower(trim($data['rr_email']));
+
+        DB::transaction(function () use ($data, $canon, $email) {
             ResultRegistration::updateOrCreate(
                 ['exam_id' => (int) $data['rr_exam_id'], 'roll_number' => $data['rr_roll']],
                 [
                     'name'   => $data['rr_name'],
                     'mobile' => $canon,
-                    'email'  => strtolower(trim($data['rr_email'])),
+                    'email'  => $email,
                     'mobile_verified_at' => AppSetting::bool('otp_enabled', false) ? now() : null,
                 ],
             );
         });
 
-        return redirect()->route('result.form')
-            ->with('flash_ok', 'Registered. We will SMS '.$canon.' when results for this examination are published.');
+        try {
+            Mail::to($email)->send(new ResultRegisteredMail(
+                name: $data['rr_name'],
+                examName: $exam->name,
+                rollNumber: $data['rr_roll'],
+                mobile: $canon,
+            ));
+        } catch (\Throwable $e) {
+            Log::warning('result-registered mail failed', [
+                'email' => $email,
+                'exam' => $exam->name,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return redirect()->route('result.registered')
+            ->with('result_registered_payload', [
+                'name'       => $data['rr_name'],
+                'exam_name'  => $exam->name,
+                'roll'       => $data['rr_roll'],
+                'mobile'     => $canon,
+                'email'      => $email,
+            ]);
+    }
+
+    public function resultRegisteredConfirmation()
+    {
+        $payload = session('result_registered_payload');
+        if (! $payload) {
+            return redirect()->route('result.form');
+        }
+
+        return view('alerts.registered', [
+            'title'        => "You're registered — {$payload['exam_name']}",
+            'description'  => 'Confirmation of your examination result notification registration.',
+            'eyebrow'      => 'Result notification',
+            'heading'      => "You're registered.",
+            'lede'         => "We'll email you at the address below when results for this examination are published and send an SMS to your mobile with a direct link.",
+            'backUrl'      => route('result.form'),
+            'details'      => [
+                'Examination' => $payload['exam_name'],
+                'Roll number' => $payload['roll'],
+                'Name'        => $payload['name'],
+                'Mobile'      => $payload['mobile'],
+                'Email'       => $payload['email'],
+            ],
+            'note'         => 'A confirmation email has been sent to '.$payload['email'].'. If you do not see it within a minute, check your spam folder.',
+            'primaryUrl'   => route('home'),
+            'primaryLabel' => 'Back to home',
+            'secondaryUrl' => route('result.form'),
+            'secondaryLabel' => 'Register another examination',
+        ]);
     }
 
     // ────────────────────────────────────────────────────────────────
