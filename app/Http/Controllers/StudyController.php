@@ -102,11 +102,19 @@ class StudyController extends Controller
             abort_unless($hasEntitlement, 403, 'no entitlement for this study material');
         }
 
-        if (!Storage::disk('private')->exists($mat->pdf->path)) {
+        // Use whichever disk the PDF record names; default to 'private'.
+        $disk = $mat->pdf->disk ?: 'private';
+        if (!Storage::disk($disk)->exists($mat->pdf->path)) {
+            \Log::warning('study download: file missing', [
+                'material_id' => $mat->id,
+                'pdf_id' => $mat->pdf->id,
+                'disk' => $disk,
+                'path' => $mat->pdf->path,
+            ]);
             abort(404, 'file missing');
         }
 
-        return Storage::disk('private')->download($mat->pdf->path, $mat->title.'.pdf');
+        return Storage::disk($disk)->download($mat->pdf->path, $mat->title.'.pdf');
     }
 
     public function signedUrlFor(int $materialId): string
