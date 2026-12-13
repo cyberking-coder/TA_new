@@ -17,15 +17,41 @@
         @else
             <img class="landscape" src="/assets/hero.webp" alt="Soldiers on a Himalayan ridge at dawn">
         @endif
-        <div class="frame hero-inner">
-            <p class="eyebrow">Independent Territorial Army guide</p>
-            <h1>A civilian life.<br><em>A call to serve.</em></h1>
-            <p class="lede">Your guide to joining the Territorial Army. Explore entry routes, follow recruitment notices and prepare for the examination.</p>
-            <div class="hero-actions">
-                <a class="button" href="{{ url('/pages/entry-routes') }}">Explore entry routes <span aria-hidden="true">→</span></a>
-                <a class="underlink" href="{{ route('notices.index') }}">View notices</a>
+        <div class="frame hero-inner hero-with-book">
+            <div class="hero-copy">
+                <p class="eyebrow">Independent Territorial Army guide</p>
+                <h1>A civilian life.<br><em>A call to serve.</em></h1>
+                <p class="lede">Your guide to joining the Territorial Army. Explore entry routes, follow recruitment notices and prepare for the examination.</p>
+                <div class="hero-actions">
+                    <a class="button" href="{{ url('/pages/entry-routes') }}">Explore entry routes <span aria-hidden="true">→</span></a>
+                    <a class="underlink" href="{{ route('notices.index') }}">View notices</a>
+                </div>
             </div>
         </div>
+
+        @if ($featuredBook)
+            <aside class="hero-book-overlay" aria-labelledby="hero-book-heading">
+                <p class="hero-book-overlay-eyebrow">From the bookshop</p>
+                <div class="hero-book-overlay-body">
+                    <div class="hero-book-overlay-text">
+                        <h2 id="hero-book-heading">{{ $featuredBook->title }}</h2>
+                        <p class="hero-book-overlay-edition">{{ $featuredBook->defaultEdition()?->edition_name ? 'Edition '.$featuredBook->defaultEdition()->edition_name : 'Latest edition' }}</p>
+                    </div>
+                    @if ($featuredBook->cover_path)
+                        <img class="hero-book-overlay-cover" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($featuredBook->cover_path) }}" alt="{{ $featuredBook->title }} cover">
+                    @else
+                        <span class="hero-book-overlay-jacket" aria-hidden="true">
+                            <small>Territorial Army</small>
+                            <b>TAC</b>
+                            <em>Examination<br>Book</em>
+                        </span>
+                    @endif
+                </div>
+                <a class="hero-book-overlay-link" href="{{ route('books.show', $featuredBook->slug) }}">
+                    Explore the book <span aria-hidden="true">→</span>
+                </a>
+            </aside>
+        @endif
     </section>
 
     @include('partials.newsline-ticker', ['items' => $tickerItems ?? []])
@@ -53,25 +79,6 @@
             @endforelse
         </section>
 
-        <aside class="book-feature" id="featured-book" aria-labelledby="book-heading">
-            <p class="eyebrow">From the bookshop</p>
-            <div class="book-body">
-                <div>
-                    <h2 id="book-heading">{{ $featuredBook?->title ?? 'TAC Examination Book' }}</h2>
-                    <p class="book-edition">{{ $featuredBook?->defaultEdition()?->edition_name ? 'Edition '.$featuredBook->defaultEdition()->edition_name : 'Edition 2026' }}</p>
-                </div>
-                @if ($featuredBook?->cover_path)
-                    <img class="book-image" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($featuredBook->cover_path) }}" alt="{{ $featuredBook->title }} cover">
-                @else
-                    <span class="book-jacket" aria-hidden="true">
-                        <small>Territorial Army</small>
-                        <b>TAC</b>
-                        <em>Examination<br>Book</em>
-                    </span>
-                @endif
-            </div>
-            <a class="book-link" href="{{ route('books.show', 'tac-examination-book') }}">Explore the book <span aria-hidden="true">→</span></a>
-        </aside>
     </div>
 
     @include('partials.history')
