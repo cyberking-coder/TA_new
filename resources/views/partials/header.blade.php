@@ -1,6 +1,17 @@
 @php
     $current = $current ?? '';
     $cur = fn ($name) => $current === $name ? ' aria-current="page"' : '';
+    // "NEW" badge on Important Downloads when any downloadable PDF is still
+    // within its new_until window. Cached 5 min to avoid hitting the DB on
+    // every page render.
+    $downloadsHasNew = \Illuminate\Support\Facades\Cache::remember(
+        'nav.downloads.has_new', 300,
+        fn () => \App\Models\Pdf::query()
+            ->where('category', \App\Models\Pdf::CATEGORY_GENERAL)
+            ->whereNotNull('new_until')
+            ->where('new_until', '>', now())
+            ->exists()
+    );
 @endphp
 <header>
     <div class="frame mast">
@@ -97,7 +108,14 @@
                 </li>
 
                 {{-- 6. IMPORTANT DOWNLOADS (direct link) --}}
-                <li><a href="{{ route('downloads.index') }}">Important downloads</a></li>
+                <li>
+                    <a href="{{ route('downloads.index') }}">
+                        Important downloads
+                        @if ($downloadsHasNew)
+                            <span class="nav-new" aria-label="New downloads available">NEW</span>
+                        @endif
+                    </a>
+                </li>
 
                 {{-- 7. STUDY MATERIAL (direct link) --}}
                 <li><a href="{{ route('study.login') }}">Study material</a></li>

@@ -466,6 +466,19 @@ body.page-shell .site-footer{flex-shrink:0}
 #mainnav .dropdown .nav-trigger:hover,
 #mainnav .dropdown a:focus-visible{background:#f3efe2;text-decoration:none;color:var(--ink)}
 
+/* Pulsing "NEW" badge on nav items */
+.nav-new{
+  display:inline-block;margin-left:6px;padding:2px 7px;border-radius:3px;
+  background:#b32020;color:#fff;font:700 9px/1 var(--sans);
+  letter-spacing:.14em;text-transform:uppercase;vertical-align:middle;
+  animation:nav-new-pulse 1.8s ease-in-out infinite;
+}
+@keyframes nav-new-pulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(179,32,32,.55)}
+  50%{box-shadow:0 0 0 5px rgba(179,32,32,0)}
+}
+@media (prefers-reduced-motion: reduce){.nav-new{animation:none}}
+
 /* Mega-menu (multi-column dropdown) */
 #mainnav .has-mega > .dropdown.mega{
   min-width:640px;left:0;right:auto;padding:22px 24px;
