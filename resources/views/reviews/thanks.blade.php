@@ -1,26 +1,21 @@
 @extends('layouts.public', ['nav' => 'bookshop'])
 
 @section('content')
-    <div class="pagehead">
-        <div class="wrap">
-            <div class="crumb">
-                <a href="{{ route('home') }}">Home</a> /
-                <a href="{{ route('books.show', $book->slug) }}">{{ $book->title }}</a> /
-                <span aria-current="page">Review received</span>
+    <section class="wrap">
+        <div class="outcome-card" style="max-width:620px">
+            <div class="outcome-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5"/>
+                </svg>
             </div>
-            <h1>Thank you</h1>
-            <p>Your review is in the moderation queue.</p>
+            <h1>Thanks for writing</h1>
+            <p>Your review is in the moderation queue. Staff usually approve within a day — once it's live you'll see it on the book page with your name and star rating.</p>
+            <a href="{{ route('books.show', $book->slug) }}" class="btn">Back to {{ \Illuminate\Support\Str::limit($book->title, 32) }}</a>
+            <div class="outcome-help">
+                Want to tell someone about the book? Share
+                <a href="{{ route('books.show', $book->slug) }}">this link</a>
+                with them.
+            </div>
         </div>
-    </div>
-
-    <section class="wrap panel">
-        <article class="reading" style="text-align:center">
-            <div class="return-status return-ok" aria-hidden="true">✓</div>
-            <h2>Review submitted</h2>
-            <p>Our staff will review your submission within a day or two. Approved reviews appear on <a href="{{ route('books.show', $book->slug) }}">the book page</a>. Thank you for taking the time.</p>
-            <p style="margin-top:22px">
-                <a class="btn" href="{{ route('books.show', $book->slug) }}">Back to the book</a>
-            </p>
-        </article>
     </section>
 @endsection
