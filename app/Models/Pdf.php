@@ -22,7 +22,7 @@ class Pdf extends Model
     public static function categoryOptions(): array
     {
         return [
-            self::CATEGORY_GENERAL         => 'General (notices, forms, documents)',
+            self::CATEGORY_GENERAL         => 'Important Downloads (notices, forms, documents)',
             self::CATEGORY_PREVIOUS_PAPERS => 'Previous solved question papers',
             self::CATEGORY_PRACTICE_PAPERS => 'Practice papers',
             self::CATEGORY_STUDY_MATERIAL  => 'Study material (buyer-only)',
