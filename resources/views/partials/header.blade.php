@@ -11,78 +11,96 @@
 
         <nav id="mainnav" aria-label="Main">
             <ul class="nav-root">
+                {{-- 1. HOME --}}
                 <li><a href="{{ route('home') }}"{!! $cur('home') !!}>Home</a></li>
 
-                {{-- About the TA — merges former "Life in Army" and "TA Units" plus policies. --}}
-                <li class="has-dropdown">
+                {{-- 2. ABOUT THE TA (mega-menu: TA Units · Life in Army · TA Command Contacts) --}}
+                <li class="has-dropdown has-mega">
                     <button type="button" class="nav-trigger" aria-expanded="false" aria-haspopup="true">
                         About the TA <span class="caret" aria-hidden="true">▾</span>
                     </button>
-                    <ul class="dropdown" role="menu">
-                        <li class="dropdown-group">Life in the Army</li>
-                        <li><a href="{{ url('/pages/what-army-offers-you') }}">What the Army offers you</a></li>
-                        <li><a href="{{ url('/pages/service-benefits') }}">Service benefits</a></li>
-                        <li><a href="{{ url('/pages/rules-and-regulations') }}">Rules &amp; regulations</a></li>
-                        <li class="dropdown-sep" aria-hidden="true"></li>
-                        <li class="dropdown-group">TA Units</li>
-                        <li><a href="{{ url('/pages/ecological-ta') }}">Ecological TA</a></li>
-                        <li><a href="{{ url('/pages/departmental-ta') }}">Departmental TA</a></li>
-                        <li class="dropdown-sep" aria-hidden="true"></li>
-                        <li><a href="{{ url('/pages/ta-policies') }}"{!! $cur('ta-policies') !!}>TA Policies</a></li>
-                    </ul>
+                    <div class="dropdown mega" role="menu">
+                        <div class="mega-col">
+                            <div class="mega-title">TA Units</div>
+                            <ul>
+                                <li><a href="{{ url('/pages/ecological-ta') }}">Ecological TA</a></li>
+                                <li><a href="{{ url('/pages/departmental-ta') }}">Departmental TA</a></li>
+                            </ul>
+                        </div>
+                        <div class="mega-col">
+                            <div class="mega-title">Life in the Army</div>
+                            <ul>
+                                <li><a href="{{ url('/pages/what-army-offers-you') }}">What the Army offers you</a></li>
+                                <li><a href="{{ url('/pages/service-benefits') }}">Service benefits</a></li>
+                                <li><a href="{{ url('/pages/rules-and-regulations') }}">Rules &amp; regulations</a></li>
+                                <li><a href="{{ url('/pages/ta-policies') }}">TA policies</a></li>
+                            </ul>
+                        </div>
+                        <div class="mega-col">
+                            <div class="mega-title">TA Command Contacts</div>
+                            <ul>
+                                <li><a href="{{ url('/pages/ta-command-contacts') }}"{!! $cur('contacts') !!}>TA command contacts</a></li>
+                            </ul>
+                        </div>
+                    </div>
                 </li>
 
-                {{-- Join the TA — all Jawan + Officer + SSB + medical + training in one flat list. --}}
-                <li class="has-dropdown">
+                {{-- 3. JOIN AS GD/JCO (direct link) --}}
+                <li><a href="{{ url('/pages/join-as-jawan') }}">Join as GD / JCO</a></li>
+
+                {{-- 4. JOIN AS AN OFFICER (mega-menu: Civilian · SSB · Ex-Service) --}}
+                <li class="has-dropdown has-mega">
                     <button type="button" class="nav-trigger" aria-expanded="false" aria-haspopup="true">
-                        Join the TA <span class="caret" aria-hidden="true">▾</span>
+                        Join as an Officer <span class="caret" aria-hidden="true">▾</span>
                     </button>
-                    <ul class="dropdown" role="menu">
-                        <li><a href="{{ url('/pages/join-as-jawan') }}">Join as Jawan / JCO</a></li>
-                        <li class="dropdown-sep" aria-hidden="true"></li>
-                        <li class="dropdown-group">Join as an Officer</li>
-                        <li><a href="{{ url('/pages/officer-civilian-candidates') }}">Civilian candidates</a></li>
-                        <li><a href="{{ url('/pages/officer-ex-service') }}">Ex-service officers</a></li>
-                        <li><a href="{{ url('/pages/officer-syllabus') }}">Syllabus &amp; pattern</a></li>
-                        <li><a href="{{ url('/pages/medical-examination') }}">Medical examination</a></li>
-                        <li><a href="{{ url('/pages/officer-training') }}">Training</a></li>
-                        <li class="dropdown-sep" aria-hidden="true"></li>
-                        <li class="dropdown-group">SSB Interview</li>
-                        <li><a href="{{ url('/pages/ssb-selection-center-information') }}">Selection centres</a></li>
-                        <li><a href="{{ url('/pages/ssb-interview-instructions') }}">Interview instructions</a></li>
-                        <li><a href="{{ url('/pages/ssb-5-days-video') }}">SSB — 5-day walkthrough</a></li>
-                    </ul>
+                    <div class="dropdown mega mega-3" role="menu">
+                        <div class="mega-col">
+                            <div class="mega-title">For Civilian Candidates</div>
+                            <ul>
+                                <li><a href="{{ url('/pages/officer-syllabus') }}">Syllabus &amp; exam pattern</a></li>
+                                <li><a href="{{ route('prep.previous') }}">Previous solved papers</a></li>
+                                <li><a href="{{ route('prep.practice') }}">Practice papers</a></li>
+                                <li><a href="{{ route('study.login') }}">Study material</a></li>
+                                <li><a href="{{ url('/pages/medical-examination') }}">Medical examination</a></li>
+                                <li><a href="{{ url('/pages/officer-training') }}">Training</a></li>
+                            </ul>
+                        </div>
+                        <div class="mega-col">
+                            <div class="mega-title">Service Selection Board (SSB)</div>
+                            <ul>
+                                <li><a href="{{ url('/pages/ssb-selection-center-information') }}">SSB centres</a></li>
+                                <li><a href="{{ url('/pages/ssb-interview-instructions') }}">SSB interview instructions</a></li>
+                                <li><a href="{{ url('/pages/ssb-5-days-video') }}">SSB videos</a></li>
+                            </ul>
+                        </div>
+                        <div class="mega-col">
+                            <div class="mega-title">For Ex-Service Officers</div>
+                            <ul>
+                                <li><a href="{{ url('/pages/officer-ex-service') }}">Ex-service officers</a></li>
+                            </ul>
+                        </div>
+                    </div>
                 </li>
 
-                {{-- Prepare — study-focused: papers, practice, study material, downloads. --}}
+                {{-- 5. SMS ALERT (dropdown) --}}
                 <li class="has-dropdown">
                     <button type="button" class="nav-trigger" aria-expanded="false" aria-haspopup="true">
-                        Prepare <span class="caret" aria-hidden="true">▾</span>
+                        SMS alerts <span class="caret" aria-hidden="true">▾</span>
                     </button>
                     <ul class="dropdown" role="menu">
-                        <li><a href="{{ route('prep.previous') }}">Previous solved papers</a></li>
-                        <li><a href="{{ route('prep.practice') }}">Practice papers</a></li>
-                        <li><a href="{{ route('study.login') }}">Study material</a></li>
+                        <li class="dropdown-group">For further notification / results</li>
+                        <li><a href="{{ route('alerts.gd') }}">For GD / JCO</a></li>
+                        <li><a href="{{ route('alerts.officer') }}">For Officer entry</a></li>
                         <li class="dropdown-sep" aria-hidden="true"></li>
-                        <li><a href="{{ route('downloads.index') }}">Important downloads</a></li>
-                        <li><a href="{{ route('notices.index') }}">Notices &amp; notifications</a></li>
-                    </ul>
-                </li>
-
-                {{-- Alerts & Contact — SMS + results + command contacts. --}}
-                <li class="has-dropdown">
-                    <button type="button" class="nav-trigger" aria-expanded="false" aria-haspopup="true">
-                        Alerts &amp; Contact <span class="caret" aria-hidden="true">▾</span>
-                    </button>
-                    <ul class="dropdown" role="menu">
-                        <li><a href="{{ route('alerts.gd') }}">GD / Soldier SMS alerts</a></li>
-                        <li><a href="{{ route('alerts.officer') }}">Officer SMS alerts</a></li>
                         <li><a href="{{ route('result.form') }}">Result notification registration</a></li>
-                        <li class="dropdown-sep" aria-hidden="true"></li>
-                        <li><a href="{{ url('/pages/ta-command-contacts') }}"{!! $cur('contacts') !!}>TA Command Contacts</a></li>
-                        <li><a href="{{ url('/pages/contact-us') }}">Contact us</a></li>
                     </ul>
                 </li>
+
+                {{-- 6. IMPORTANT DOWNLOADS (direct link) --}}
+                <li><a href="{{ route('downloads.index') }}">Important downloads</a></li>
+
+                {{-- 7. STUDY MATERIAL (direct link) --}}
+                <li><a href="{{ route('study.login') }}">Study material</a></li>
             </ul>
         </nav>
 
