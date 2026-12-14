@@ -169,7 +169,10 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // In production the session cookie is ALWAYS flagged Secure, so it is
+    // only sent over HTTPS, regardless of the env var. Outside production
+    // the env var can override (useful for local http dev).
+    'secure' => env('APP_ENV') === 'production' ? true : env('SESSION_SECURE_COOKIE'),
 
     /*
     |--------------------------------------------------------------------------

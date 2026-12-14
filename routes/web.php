@@ -86,18 +86,23 @@ Route::get('/alerts/verify/{token}', [AlertsController::class, 'verify'])->name(
 
 // Study / buyer (Phase 4)
 Route::get('/study/login', [StudyController::class, 'loginForm'])->name('study.login');
-Route::post('/study/login', [StudyController::class, 'authenticate'])->name('study.authenticate');
+Route::post('/study/login', [StudyController::class, 'authenticate'])
+    ->middleware('throttle:buyer-login')
+    ->name('study.authenticate');
 Route::post('/study/logout', [StudyController::class, 'logout'])->name('study.logout');
 Route::get('/study', [StudyController::class, 'index'])->name('study.index');
 Route::get('/study/download/{material}', [StudyController::class, 'download'])
     ->whereNumber('material')
+    ->middleware('throttle:30,1')
     ->name('study.download');
 Route::get('/study/forgot', [StudyController::class, 'forgotForm'])->name('study.forgot');
 Route::post('/study/forgot', [StudyController::class, 'forgotSubmit'])
-    ->middleware('throttle:5,10')
+    ->middleware('throttle:buyer-forgot')
     ->name('study.forgot.submit');
 Route::get('/study/reset/{token}', [StudyController::class, 'resetForm'])->name('study.reset.form');
-Route::post('/study/reset/{token}', [StudyController::class, 'resetSubmit'])->name('study.reset.submit');
+Route::post('/study/reset/{token}', [StudyController::class, 'resetSubmit'])
+    ->middleware('throttle:buyer-reset')
+    ->name('study.reset.submit');
 
 // Static legacy content pages, served from the Pages model.
 Route::get('/pages/{slug}', [PagesController::class, 'show'])->name('pages.show');

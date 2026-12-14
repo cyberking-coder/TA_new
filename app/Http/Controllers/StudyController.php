@@ -230,10 +230,15 @@ class StudyController extends Controller
             ]);
         }
 
+        // Password policy: minimum 8 characters, must contain letters AND
+        // digits, must not appear in the known-compromised-passwords list
+        // (checked against Have-I-Been-Pwned's k-anonymity API by Laravel).
         $data = $request->validate([
-            'password' => 'required|string|min:8|max:72|confirmed',
+            'password' => [
+                'required', 'string', 'max:72', 'confirmed',
+                \Illuminate\Validation\Rules\Password::min(8)->letters()->numbers()->uncompromised(),
+            ],
         ], [
-            'password.min' => 'Password must be at least 8 characters.',
             'password.confirmed' => 'The two passwords do not match.',
         ]);
 

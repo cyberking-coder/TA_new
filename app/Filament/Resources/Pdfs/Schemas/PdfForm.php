@@ -43,6 +43,15 @@ class PdfForm
                 ->disk('public')
                 ->directory('pdfs')
                 ->acceptedFileTypes(['application/pdf'])
+                ->rules([
+                    // Validate BOTH the browser-declared MIME and the real
+                    // sniffed content type. Reject anything that looks like a
+                    // PDF but isn't, or is a PDF with an .html extension, etc.
+                    'file',
+                    'mimes:pdf',
+                    'mimetypes:application/pdf',
+                    'max:'.(25 * 1024),
+                ])
                 ->maxSize(25 * 1024)
                 ->downloadable()
                 ->previewable(false)

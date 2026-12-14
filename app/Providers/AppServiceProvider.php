@@ -49,5 +49,46 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(5)->by((string) $request->input('email')),
             ];
         });
+
+        // Buyer study login: 5/min and 20/hour per IP, 5/hour per order_ref.
+        // Tight because we don't want anyone running a dictionary attack against
+        // a specific order reference or scraping the shop with random refs.
+        RateLimiter::for('buyer-login', function (Request $request) {
+            return [
+                Limit::perMinute(5)->by($request->ip()),
+                Limit::perHour(20)->by($request->ip()),
+                Limit::perHour(5)->by((string) $request->input('order_ref')),
+            ];
+        });
+
+        // Buyer forgot-password: cheap for the sender, expensive for email
+        // deliverability. Hard-capped per IP + per order_ref.
+        RateLimiter::for('buyer-forgot', function (Request $request) {
+            return [
+                Limit::perMinute(3)->by($request->ip()),
+                Limit::perHour(10)->by($request->ip()),
+                Limit::perHour(3)->by((string) $request->input('order_ref')),
+            ];
+        });
+
+        // Buyer password-reset submit: slow enough that token guessing is
+        // unrealistic, even with the 48-hour validity window.
+        RateLimiter::for('buyer-reset', function (Request $request) {
+            return [
+                Limit::perMinute(5)->by($request->ip()),
+                Limit::perHour(20)->by($request->ip()),
+            ];
+        });
+
+        // Admin login (Filament). Filament's login route sits under /admin so
+        // key by IP + the attempted email to defeat both IP-rotation and
+        // targeted account attacks.
+        RateLimiter::for('admin-login', function (Request $request) {
+            return [
+                Limit::perMinute(5)->by($request->ip()),
+                Limit::perHour(30)->by($request->ip()),
+                Limit::perMinute(5)->by(strtolower((string) $request->input('data.email', $request->input('email')))),
+            ];
+        });
     }
 }

@@ -23,6 +23,14 @@ class HeroMediaForm
                         ->directory('hero')
                         ->imagePreviewHeight('150')
                         ->maxSize(5 * 1024)
+                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                        ->rules([
+                            'file',
+                            'image',
+                            'mimes:jpg,jpeg,png,webp',
+                            'mimetypes:image/jpeg,image/png,image/webp',
+                            'max:'.(5 * 1024),
+                        ])
                         ->helperText('JPG, PNG or WebP. 1600–2000 px wide works best. Max 5 MB.'),
                     TextInput::make('alt_text')
                         ->label('Alt text')

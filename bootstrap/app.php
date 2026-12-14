@@ -16,13 +16,18 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SecurityHeaders::class,
         ]);
 
-        // Trust the Vercel / Hetzner-nginx proxy so Laravel sees the real scheme + IP.
-        $middleware->trustProxies(at: '*', headers:
-            Request::HEADER_X_FORWARDED_FOR
-            | Request::HEADER_X_FORWARDED_HOST
-            | Request::HEADER_X_FORWARDED_PORT
-            | Request::HEADER_X_FORWARDED_PROTO
-            | Request::HEADER_X_FORWARDED_AWS_ELB
+        // Trust ONLY the local nginx (same host) as a proxy, so that a direct
+        // request to php-fpm from the public internet can't spoof the client
+        // IP or forwarding headers. If you ever move behind Cloudflare, add
+        // their IPv4 + IPv6 ranges here (or the comma-separated list in the
+        // TRUSTED_PROXIES env var).
+        $trusted = env('TRUSTED_PROXIES', '127.0.0.1,::1');
+        $middleware->trustProxies(
+            at: $trusted === '*' ? '*' : array_filter(array_map('trim', explode(',', $trusted))),
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_HOST
+                | Request::HEADER_X_FORWARDED_PORT
+                | Request::HEADER_X_FORWARDED_PROTO
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {

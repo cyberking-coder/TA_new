@@ -43,6 +43,14 @@ class BookForm
                     ->directory('books/covers')
                     ->imagePreviewHeight('180')
                     ->maxSize(5 * 1024)
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                    ->rules([
+                        'file',
+                        'image',
+                        'mimes:jpg,jpeg,png,webp',
+                        'mimetypes:image/jpeg,image/png,image/webp',
+                        'max:'.(5 * 1024),
+                    ])
                     ->helperText('JPG, PNG or WebP. Portrait orientation (approx 2:3) works best. Max 5 MB.'),
                 TextInput::make('status')
                     ->required()
