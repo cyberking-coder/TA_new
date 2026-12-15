@@ -13,9 +13,8 @@ use Illuminate\Support\Facades\Cache;
  */
 class NewBadgeActions
 {
-    // Keep the window local to this helper too, so it works even when the
-    // trait's constant is unreachable through the record instance.
-    public const DEFAULT_DAYS = 7;
+    // Permanent until the admin clears it (10-year horizon).
+    public const DEFAULT_DAYS = 3650;
 
     public static function column(): TextColumn
     {
@@ -26,7 +25,9 @@ class NewBadgeActions
             ->formatStateUsing(function ($state) {
                 if (!$state) return '—';
                 $until = \Carbon\Carbon::parse($state);
-                if ($until->isPast()) return 'expired '.$until->diffForHumans();
+                if ($until->isPast()) return 'cleared';
+                // Treat anything beyond 1 year as "permanent".
+                if ($until->greaterThan(now()->addYear())) return 'NEW (permanent)';
                 return 'until '.$until->format('d M Y H:i');
             })
             ->toggleable();
@@ -40,7 +41,7 @@ class NewBadgeActions
             ->color('warning')
             ->visible(fn ($record) => $record && method_exists($record, 'isNew') && !$record->isNew())
             ->requiresConfirmation()
-            ->modalDescription('Show a pulsing "NEW" badge next to this item on the public site for the next 7 days.')
+            ->modalDescription('Show a pulsing "NEW" badge next to this item on the public site. It stays until you clear it with "Clear NEW".')
             ->action(function ($record) {
                 if (!$record || !method_exists($record, 'markAsNew')) return;
                 $record->markAsNew(self::DEFAULT_DAYS);
