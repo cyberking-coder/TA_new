@@ -11,6 +11,6 @@
     } catch (\Throwable $e) { $show = false; }
 @endphp
 @if ($show)
-    <span class="new-flag" aria-label="Recently added" title="Added recently">NEW</span>
+    <span class="nav-new" aria-label="Recently added" title="Added recently"><i>N</i><i>E</i><i>W</i></span>
 @endif
 
