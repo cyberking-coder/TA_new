@@ -40,7 +40,7 @@
                 <p class="product-author">by {{ $book['author'] }}</p>
 
                 @if (!empty($book['description']))
-                    <p class="product-lede">{{ $book['description'] }}</p>
+                    <div class="product-lede">{!! $book['description'] !!}</div>
                 @endif
 
                 <div class="product-pricebox">
