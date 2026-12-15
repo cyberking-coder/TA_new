@@ -64,7 +64,7 @@ class PdfForm
 
             Toggle::make('_mark_new')
                 ->label('Mark as NEW')
-                ->helperText('Show a pulsing red "NEW" badge on the nav + list for 14 days.')
+                ->helperText('Shows the multicolour "NEW" badge on the nav + listing. Stays on until you flip this off — no auto-expiry.')
                 ->inline(false)
                 ->default(false)
                 ->dehydrated(false)
@@ -75,9 +75,12 @@ class PdfForm
             // Hidden — auto-populated.
             Hidden::make('download_label')
                 ->dehydrateStateUsing(fn ($state, $get) => $state ?: $get('title')),
+            // The NEW flag is now permanent until the admin flips the toggle
+            // off — we store a far-future date so the "new_until > now()"
+            // check in the nav badge keeps passing indefinitely.
             Hidden::make('new_until')
                 ->dehydrateStateUsing(fn ($state, $get) =>
-                    $get('_mark_new') ? now()->addDays(14) : null
+                    $get('_mark_new') ? now()->addYears(10) : null
                 ),
             Hidden::make('size_bytes')->default(0),
         ])->columns(2);

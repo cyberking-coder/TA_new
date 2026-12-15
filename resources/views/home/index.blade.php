@@ -1,6 +1,73 @@
 @extends('layouts.public', ['nav' => 'home'])
 
 @section('content')
+    {{-- Book-of-the-day popup. Shows on homepage load unless the visitor has
+         clicked "Close for today" within the last 24 hours (localStorage). --}}
+    @if ($featuredBook)
+        <div id="book-popup" class="book-popup" role="dialog" aria-labelledby="book-popup-heading" aria-modal="true" hidden>
+            <div class="book-popup-backdrop" data-popup-close></div>
+            <div class="book-popup-card">
+                <button type="button" class="book-popup-close" aria-label="Close" data-popup-close>&times;</button>
+                <p class="book-popup-eyebrow">From the bookshop</p>
+                <div class="book-popup-body">
+                    @if ($featuredBook->cover_path)
+                        <img class="book-popup-cover" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($featuredBook->cover_path) }}" alt="{{ $featuredBook->title }} cover">
+                    @else
+                        <span class="book-popup-jacket" aria-hidden="true">
+                            <b>TAC</b>
+                            <em>Examination Book</em>
+                        </span>
+                    @endif
+                    <div class="book-popup-text">
+                        <h2 id="book-popup-heading">{{ $featuredBook->title }}</h2>
+                        <p class="book-popup-edition">
+                            {{ $featuredBook->defaultEdition()?->edition_name ? 'Edition '.$featuredBook->defaultEdition()->edition_name : 'Latest edition' }}
+                            @if ($featuredBook->defaultEdition()?->priceInrFormatted())
+                                · <strong>{{ $featuredBook->defaultEdition()->priceInrFormatted() }}</strong>
+                            @endif
+                        </p>
+                        <p class="book-popup-lede">The complete, up-to-date guide and solved-paper library for TA Commission candidates. Delivered across India.</p>
+                        <div class="book-popup-actions">
+                            <a class="book-popup-btn book-popup-btn-buy" href="{{ route('checkout.show', $featuredBook->slug) }}">Buy now</a>
+                            <a class="book-popup-btn book-popup-btn-read" href="{{ route('books.show', $featuredBook->slug) }}">Learn more</a>
+                        </div>
+                        <button type="button" class="book-popup-dismiss" data-popup-dismiss>Don't show again today</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            (function () {
+                var POPUP_KEY = 'ta_book_popup_hidden_until';
+                var popup = document.getElementById('book-popup');
+                if (!popup) return;
+                var hiddenUntil = 0;
+                try { hiddenUntil = parseInt(localStorage.getItem(POPUP_KEY) || '0', 10) || 0; } catch (e) {}
+                if (Date.now() < hiddenUntil) return;
+
+                function show() { popup.hidden = false; document.body.style.overflow = 'hidden'; }
+                function hide() { popup.hidden = true; document.body.style.overflow = ''; }
+
+                // Delay 400ms so the hero paints first, then reveal.
+                setTimeout(show, 400);
+
+                popup.querySelectorAll('[data-popup-close]').forEach(function (el) {
+                    el.addEventListener('click', hide);
+                });
+                var dismissBtn = popup.querySelector('[data-popup-dismiss]');
+                if (dismissBtn) {
+                    dismissBtn.addEventListener('click', function () {
+                        try { localStorage.setItem(POPUP_KEY, (Date.now() + 24*60*60*1000).toString()); } catch (e) {}
+                        hide();
+                    });
+                }
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && !popup.hidden) hide();
+                });
+            })();
+        </script>
+    @endif
+
     <section class="hero has-image">
         @if (!empty($heroSlides) && count($heroSlides) > 0)
             <div class="hero-slider" aria-roledescription="carousel" aria-label="Homepage hero">
@@ -65,7 +132,7 @@
                         Read book reviews
                     </a>
                     <a class="hero-book-btn hero-book-btn-write" href="{{ route('reviews.form', $featuredBook->slug) }}">
-                        Submit book review
+                        Write a review
                     </a>
                 </div>
             </aside>

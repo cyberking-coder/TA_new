@@ -112,7 +112,7 @@
                     <a href="{{ route('downloads.index') }}">
                         What's New
                         @if ($downloadsHasNew)
-                            <span class="nav-new" aria-label="New items available">NEW</span>
+                            <span class="nav-new" aria-label="New items available"><i>N</i><i>E</i><i>W</i></span>
                         @endif
                     </a>
                 </li>
