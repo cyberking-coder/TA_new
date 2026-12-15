@@ -33,8 +33,9 @@
     function setMenu(open) {
       menu.setAttribute('aria-expanded', String(open));
       menu.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
-      menu.textContent = open ? 'Close' : 'Menu';
+      menu.classList.toggle('is-open', open);
       nav.classList.toggle('open', open);
+      document.body.classList.toggle('nav-open', open);
     }
     menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
     document.addEventListener('keydown', event => {

@@ -15,9 +15,9 @@
 @endphp
 <header>
     <div class="frame mast">
-        <a class="brand brand-wordmark" href="{{ route('home') }}" aria-label="Territorial Army — Savdhani va Shoorta">
+        <a class="brand brand-wordmark" href="{{ route('home') }}" aria-label="Territorial Army — सावधानी व शूरता">
             <span class="brand-name">TERRITORIAL ARMY</span>
-            <span class="brand-motto">Savdhani va Shoorta</span>
+            <span class="brand-motto" lang="hi">सावधानी व शूरता</span>
         </a>
 
         <nav id="mainnav" aria-label="Main">
@@ -124,7 +124,9 @@
 
         <div class="tools">
             <a class="login" href="{{ route('study.login') }}">Study login <span aria-hidden="true">→</span></a>
-            <button type="button" class="menu" aria-controls="mainnav" aria-expanded="false" aria-label="Open navigation">Menu</button>
+            <button type="button" class="menu" aria-controls="mainnav" aria-expanded="false" aria-label="Open navigation">
+                <span class="menu-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            </button>
         </div>
     </div>
 </header>

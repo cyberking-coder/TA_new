@@ -16,19 +16,19 @@ header{background:var(--paper);border-top:3px solid var(--ink);border-bottom:1px
 .brand img{width:33px;height:auto}.brand small{font:600 9px/1.1 var(--sans);letter-spacing:.25em;display:block;margin-top:5px}
 
 /* Text-only Army wordmark: Stardos Stencil (slab-serif stencil, matches
-   the military poster sample), uppercase, with the TA motto in brass. */
+   the military poster sample), with the TA motto in Devanagari in brass. */
 .brand-wordmark{display:flex;flex-direction:column;align-items:flex-start;gap:0;line-height:1;white-space:nowrap}
 .brand-wordmark .brand-name{
-  font:700 26px/1 var(--stencil);letter-spacing:.08em;color:var(--ink);
+  font:700 20px/1 var(--stencil);letter-spacing:.08em;color:var(--ink);
   text-transform:uppercase;
 }
 .brand-wordmark .brand-motto{
-  font:400 10px/1 var(--stencil);letter-spacing:.3em;
-  color:#a07945;text-transform:uppercase;margin-top:6px;
+  font:600 12px/1.1 'Noto Sans Devanagari','Noto Serif Devanagari',var(--serif);
+  letter-spacing:.02em;color:#a07945;margin-top:5px;
 }
 @media(max-width:640px){
-  .brand-wordmark .brand-name{font-size:20px;letter-spacing:.06em}
-  .brand-wordmark .brand-motto{font-size:9px;letter-spacing:.24em;margin-top:5px}
+  .brand-wordmark .brand-name{font-size:16px;letter-spacing:.06em}
+  .brand-wordmark .brand-motto{font-size:11px;margin-top:4px}
 }
 
 /* Title-case helper for page headlines — covers requests like "About Ta.
@@ -814,61 +814,58 @@ body.page-shell .site-footer{flex-shrink:0}
   opacity:1;visibility:visible;transform:translateX(0);transition-delay:0s;
 }
 
-/* Mobile — desktop-style visible menu bar, no hamburger.
-   The nav moves below the brand on narrow viewports and scrolls
-   horizontally if the items overflow; dropdowns anchor below each
-   trigger as a small floating panel (tap to open). */
+/* Hamburger button (mobile only) */
+.menu{
+  display:none;width:40px;height:40px;padding:0;border-radius:4px;
+  background:transparent;border:1px solid var(--edge);color:var(--ink);
+  align-items:center;justify-content:center;cursor:pointer;gap:0;
+}
+.menu-bars{display:inline-flex;flex-direction:column;justify-content:center;gap:5px;width:20px;height:20px;align-items:stretch}
+.menu-bars i{display:block;height:2px;background:currentColor;border-radius:1px;transition:transform .2s ease,opacity .15s ease}
+.menu.is-open .menu-bars i:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu.is-open .menu-bars i:nth-child(2){opacity:0}
+.menu.is-open .menu-bars i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+body.nav-open{overflow:hidden}
+
+/* Mobile — proper hamburger drawer. */
 @media(max-width:860px){
-  .menu{display:none !important}
-  header .mast{flex-wrap:wrap;row-gap:0;min-height:0;padding-block:10px;align-items:center}
-  .brand{flex:1 1 auto}
-  .tools{order:2;margin-left:auto}
+  .menu{display:inline-flex}
   #mainnav{
-    order:3;flex:0 0 100%;width:100%;display:block !important;
-    position:static;background:var(--paper);
-    border-top:1px solid var(--edge);margin-top:8px;padding:0;
-    overflow-x:auto;overflow-y:visible;scrollbar-width:thin;
+    display:none;position:absolute;left:0;right:0;top:100%;
+    background:var(--paper);border-top:1px solid var(--edge);
+    border-bottom:1px solid var(--edge);padding:8px 20px 16px;
+    z-index:40;max-height:calc(100vh - 70px);overflow-y:auto;
     -webkit-overflow-scrolling:touch;
   }
-  #mainnav::-webkit-scrollbar{height:4px}
-  #mainnav::-webkit-scrollbar-thumb{background:var(--edge);border-radius:2px}
-  #mainnav .nav-root{
-    display:flex;flex-direction:row;align-items:center;gap:0;
-    width:max-content;min-width:100%;padding:0 4px;
-  }
-  #mainnav .nav-root > li{border-bottom:0;flex:0 0 auto;position:relative}
+  #mainnav.open{display:block;animation:nav-slide .22s ease-out}
+  @keyframes nav-slide{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  #mainnav .nav-root{flex-direction:column;align-items:stretch;gap:0;width:auto;padding:0}
+  #mainnav .nav-root > li{border-bottom:1px solid var(--edge);position:relative}
+  #mainnav .nav-root > li:last-child{border-bottom:0}
   #mainnav a,
   #mainnav .nav-trigger{
-    padding:12px 12px;width:auto;white-space:nowrap;
-    font-size:13px;color:var(--ink);justify-content:flex-start;gap:4px;
+    padding:14px 0;width:100%;justify-content:space-between;white-space:normal;
+    font-size:15px;color:var(--ink);
   }
-  /* Dropdowns become small floating panels anchored to the trigger */
+  #mainnav .nav-trigger::after{content:"▾";margin-left:8px;font-size:12px;color:var(--muted);transition:transform .2s ease}
+  #mainnav .has-dropdown.is-open > .nav-trigger::after{transform:rotate(180deg)}
   #mainnav .has-dropdown .dropdown,
   #mainnav .has-sub .subdropdown{
-    position:absolute;top:100%;left:0;right:auto;
-    background:var(--white);border:1px solid var(--edge);border-radius:4px;
-    box-shadow:0 10px 28px rgba(12,29,21,.18);
-    padding:6px 0;margin:4px 0 0;min-width:220px;max-width:85vw;
-    display:none;z-index:40;grid-template-columns:1fr !important;
+    position:static;opacity:1;visibility:visible;transform:none;
+    box-shadow:none;border:0;border-left:2px solid var(--brass);
+    border-radius:0;margin:0 0 8px 8px;padding:4px 0 4px 10px;
+    display:none;background:transparent;min-width:0;
+    grid-template-columns:1fr !important;
   }
-  #mainnav .has-mega > .dropdown.mega{
-    display:none;grid-template-columns:1fr !important;gap:10px;
-    min-width:240px;padding:14px 16px;
-  }
+  #mainnav .has-mega > .dropdown.mega{display:none;grid-template-columns:1fr !important;gap:14px;padding:4px 0 8px 10px;min-width:0}
   #mainnav .has-dropdown.is-open > .dropdown,
-  #mainnav .has-sub.is-open > .subdropdown,
-  #mainnav .has-mega.is-open > .dropdown.mega{display:block}
+  #mainnav .has-sub.is-open > .subdropdown{display:block}
   #mainnav .has-mega.is-open > .dropdown.mega{display:grid}
-  #mainnav .mega .mega-title{border-bottom:1px solid var(--edge);padding:0 0 6px;margin-bottom:4px;font-size:10px}
-  #mainnav .mega a{padding:8px 10px;white-space:nowrap}
-  /* Right-align dropdown for the last few items so they don't overflow */
-  #mainnav .nav-root > li:nth-last-child(-n+2) .dropdown,
-  #mainnav .nav-root > li:nth-last-child(-n+2) .dropdown.mega{left:auto;right:0}
+  #mainnav .mega .mega-title{border-bottom:0;padding-bottom:0;margin:6px 0 2px;font-size:10px}
+  #mainnav .mega a{padding:8px 0;font-size:14px}
   #mainnav .dropdown a,
-  #mainnav .dropdown .nav-trigger{padding:9px 14px}
+  #mainnav .dropdown .nav-trigger{padding:10px 0;font-size:14px}
 }
-@media(max-width:480px){
-  .tools .login{padding:8px 12px;font-size:12px}
   #mainnav a, #mainnav .nav-trigger{padding:11px 10px;font-size:12.5px}
 }
 
