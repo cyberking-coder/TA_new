@@ -866,8 +866,6 @@ body.nav-open{overflow:hidden}
   #mainnav .dropdown a,
   #mainnav .dropdown .nav-trigger{padding:10px 0;font-size:14px}
 }
-  #mainnav a, #mainnav .nav-trigger{padding:11px 10px;font-size:12.5px}
-}
 
 /* ===== Page body (Markdown-rendered content from pages/show.blade.php) ===== */
 .page-body{max-width:72ch;font:400 16px/1.7 var(--sans);color:#243128;padding-block:24px}
