@@ -32,8 +32,9 @@
                     </button>
                     <div class="dropdown mega" role="menu">
                         <div class="mega-col">
-                            <div class="mega-title">TA Units</div>
+                            <div class="mega-title">About TA</div>
                             <ul>
+                                <li><a href="{{ url('/pages/history-and-introduction') }}">History &amp; Introduction</a></li>
                                 <li><a href="{{ url('/pages/ecological-ta') }}">Ecological TA</a></li>
                                 <li><a href="{{ url('/pages/departmental-ta') }}">Departmental TA</a></li>
                             </ul>
