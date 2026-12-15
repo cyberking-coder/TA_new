@@ -15,9 +15,9 @@
 @endphp
 <header>
     <div class="frame mast">
-        <a class="brand" href="{{ route('home') }}" aria-label="Territorial Army Field Guide — home">
-            <img src="/assets/mark.svg" alt="" width="36" height="44">
-            <span>Territorial Army<small>FIELD GUIDE</small></span>
+        <a class="brand brand-wordmark" href="{{ route('home') }}" aria-label="Territorial Army — Savdhani va Shoorta">
+            <span class="brand-name">TERRITORIAL ARMY</span>
+            <span class="brand-motto">Savdhani va Shoorta</span>
         </a>
 
         <nav id="mainnav" aria-label="Main">
@@ -56,8 +56,8 @@
                     </div>
                 </li>
 
-                {{-- 3. JOIN AS GD/JCO (direct link) --}}
-                <li><a href="{{ url('/pages/join-as-jawan') }}">Join as GD / JCO</a></li>
+                {{-- 3. TA GD/JCO ENTRY (direct link) --}}
+                <li><a href="{{ url('/pages/join-as-jawan') }}">TA GD / JCO Entry</a></li>
 
                 {{-- 4. JOIN AS AN OFFICER (mega-menu: Civilian · SSB · Ex-Service) --}}
                 <li class="has-dropdown has-mega">
@@ -107,12 +107,12 @@
                     </ul>
                 </li>
 
-                {{-- 6. IMPORTANT DOWNLOADS (direct link) --}}
+                {{-- 6. WHAT'S NEW (direct link) --}}
                 <li>
                     <a href="{{ route('downloads.index') }}">
-                        Important downloads
+                        What's New
                         @if ($downloadsHasNew)
-                            <span class="nav-new" aria-label="New downloads available">NEW</span>
+                            <span class="nav-new" aria-label="New items available">NEW</span>
                         @endif
                     </a>
                 </li>
