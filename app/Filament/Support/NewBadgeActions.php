@@ -45,7 +45,7 @@ class NewBadgeActions
             ->action(function ($record) {
                 if (!$record || !method_exists($record, 'markAsNew')) return;
                 $record->markAsNew(self::DEFAULT_DAYS);
-                try { Cache::forget('home.latest_notices'); } catch (\Throwable $e) { /* best-effort */ }
+                self::forgetCaches();
             });
     }
 
@@ -60,7 +60,14 @@ class NewBadgeActions
             ->action(function ($record) {
                 if (!$record || !method_exists($record, 'unmarkAsNew')) return;
                 $record->unmarkAsNew();
-                try { Cache::forget('home.latest_notices'); } catch (\Throwable $e) { /* best-effort */ }
+                self::forgetCaches();
             });
+    }
+
+    private static function forgetCaches(): void
+    {
+        foreach (['home.latest_notices', 'nav.downloads.has_new', 'nav.pages.new_until'] as $k) {
+            try { Cache::forget($k); } catch (\Throwable $e) { /* best-effort */ }
+        }
     }
 }
