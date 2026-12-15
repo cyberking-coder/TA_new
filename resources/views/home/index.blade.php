@@ -31,25 +31,43 @@
 
         @if ($featuredBook)
             <aside class="hero-book-overlay" aria-labelledby="hero-book-heading">
-                <p class="hero-book-overlay-eyebrow">From the bookshop</p>
-                <div class="hero-book-overlay-body">
-                    <div class="hero-book-overlay-text">
-                        <h2 id="hero-book-heading">{{ $featuredBook->title }}</h2>
-                        <p class="hero-book-overlay-edition">{{ $featuredBook->defaultEdition()?->edition_name ? 'Edition '.$featuredBook->defaultEdition()->edition_name : 'Latest edition' }}</p>
-                    </div>
-                    @if ($featuredBook->cover_path)
+                @if ($featuredBook->cover_path)
+                    <a href="{{ route('books.show', $featuredBook->slug) }}" class="hero-book-overlay-coverlink" aria-label="Open {{ $featuredBook->title }}">
                         <img class="hero-book-overlay-cover" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($featuredBook->cover_path) }}" alt="{{ $featuredBook->title }} cover">
-                    @else
+                    </a>
+                @else
+                    <a href="{{ route('books.show', $featuredBook->slug) }}" class="hero-book-overlay-coverlink">
                         <span class="hero-book-overlay-jacket" aria-hidden="true">
                             <small>Territorial Army</small>
                             <b>TAC</b>
                             <em>Examination<br>Book</em>
                         </span>
-                    @endif
+                    </a>
+                @endif
+
+                <div class="hero-book-overlay-text">
+                    <p class="hero-book-overlay-eyebrow">From the bookshop</p>
+                    <h2 id="hero-book-heading">{{ $featuredBook->title }}</h2>
+                    <p class="hero-book-overlay-edition">
+                        {{ $featuredBook->defaultEdition()?->edition_name ? 'Edition '.$featuredBook->defaultEdition()->edition_name : 'Latest edition' }}
+                        @if ($featuredBook->defaultEdition()?->priceInrFormatted())
+                            <span class="hero-book-overlay-price">{{ $featuredBook->defaultEdition()->priceInrFormatted() }}</span>
+                        @endif
+                    </p>
                 </div>
-                <a class="hero-book-overlay-link" href="{{ route('books.show', $featuredBook->slug) }}">
-                    Explore the book <span aria-hidden="true">→</span>
-                </a>
+
+                <div class="hero-book-overlay-actions">
+                    <a class="hero-book-btn hero-book-btn-buy" href="{{ route('checkout.show', $featuredBook->slug) }}">
+                        Buy now
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+                    </a>
+                    <a class="hero-book-btn hero-book-btn-read" href="{{ route('books.show', $featuredBook->slug) }}#reviews">
+                        Read book reviews
+                    </a>
+                    <a class="hero-book-btn hero-book-btn-write" href="{{ route('reviews.form', $featuredBook->slug) }}">
+                        Submit book review
+                    </a>
+                </div>
             </aside>
         @endif
     </section>
