@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\AppSetting;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -28,6 +29,15 @@ class Settings extends Page implements HasForms
         return 'Global on/off switches for the whole site. Turn OTP on to require mobile verification on subscription forms; turn Result Notification off to hide the registration flow when you have no active exam.';
     }
 
+    // Seconds per full loop => label.
+    public const NEWSLINE_SPEEDS = [
+        '60' => 'Very slow',
+        '42' => 'Slow',
+        '28' => 'Normal',
+        '18' => 'Fast',
+        '12' => 'Very fast',
+    ];
+
     public ?array $data = [];
 
     public function mount(): void
@@ -35,6 +45,7 @@ class Settings extends Page implements HasForms
         $this->form->fill([
             'otp_enabled'                 => AppSetting::bool('otp_enabled', false),
             'result_notification_enabled' => AppSetting::bool('result_notification_enabled', true),
+            'newsline_speed'              => (string) AppSetting::get('newsline_speed', '28'),
         ]);
     }
 
@@ -49,6 +60,16 @@ class Settings extends Page implements HasForms
                             ->label('Mobile OTP verification')
                             ->helperText('ON = candidates must verify their mobile with a one-time code. OFF = they can register directly.')
                             ->inline(false),
+                    ]),
+
+                Section::make('Home Page Newsline')
+                    ->description('How fast the "Latest" ticker scrolls on the home page. It always pauses when a visitor hovers over it.')
+                    ->schema([
+                        Select::make('newsline_speed')
+                            ->label('Newsline speed')
+                            ->options(self::NEWSLINE_SPEEDS)
+                            ->required()
+                            ->native(false),
                     ]),
 
                 Section::make('TA Office Written Examination')
@@ -77,6 +98,8 @@ class Settings extends Page implements HasForms
         $data = $this->form->getState();
         AppSetting::set('otp_enabled', (bool) ($data['otp_enabled'] ?? false), auth()->id());
         AppSetting::set('result_notification_enabled', (bool) ($data['result_notification_enabled'] ?? true), auth()->id());
+        $speed = (string) ($data['newsline_speed'] ?? '28');
+        AppSetting::set('newsline_speed', array_key_exists($speed, self::NEWSLINE_SPEEDS) ? $speed : '28', auth()->id());
 
         Notification::make()->title('Settings saved')->success()->send();
     }

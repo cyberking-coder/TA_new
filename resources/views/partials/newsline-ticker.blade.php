@@ -3,7 +3,11 @@
     <div class="wrap newsline-wrap">
         <span class="newsline-label">Latest</span>
         <div class="newsline-track" aria-hidden="false">
-            <div class="newsline-move">
+            @php
+                $newslineSecs = (int) \App\Models\AppSetting::get('newsline_speed', 28);
+                $newslineSecs = max(6, min(120, $newslineSecs ?: 28));
+            @endphp
+            <div class="newsline-move" style="animation-duration: {{ $newslineSecs }}s">
                 {{-- Rendered twice back-to-back so the CSS transform:translateX(-50%) loops seamlessly. --}}
                 <ul class="newsline-row">
                     @foreach ($items as $item)
