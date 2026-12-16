@@ -24,7 +24,7 @@
     );
     $pageNew = fn (string $slug) => $pageNewUntil[$slug] ?? null;
 @endphp
-<header>
+<header class="site-header">
     <div class="frame mast">
         <a class="brand brand-wordmark" href="{{ route('home') }}" aria-label="Territorial Army — सावधानी व शूरता">
             <span class="brand-name">TERRITORIAL ARMY</span>
