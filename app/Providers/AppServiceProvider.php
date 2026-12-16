@@ -83,11 +83,16 @@ class AppServiceProvider extends ServiceProvider
         // Admin login (Filament). Filament's login route sits under /admin so
         // key by IP + the attempted email to defeat both IP-rotation and
         // targeted account attacks.
+        // Applied to every panel request, so signed-in admins are exempt and
+        // guests only get a loose per-IP cap on page loads. Credential
+        // attempts are separately limited by Filament's Login page.
         RateLimiter::for('admin-login', function (Request $request) {
+            if ($request->user()) {
+                return Limit::none();
+            }
             return [
-                Limit::perMinute(5)->by($request->ip()),
-                Limit::perHour(30)->by($request->ip()),
-                Limit::perMinute(5)->by(strtolower((string) $request->input('data.email', $request->input('email')))),
+                Limit::perMinute(30)->by('admin-guest:'.$request->ip()),
+                Limit::perHour(300)->by('admin-guest-h:'.$request->ip()),
             ];
         });
     }

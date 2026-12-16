@@ -68,9 +68,7 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
-                // Throttle every /admin request, so brute-forcing login is
-                // capped at 30/min per IP (and 5/min per attempted email)
-                // before Filament even evaluates credentials.
+                // Guest-only cap; see the admin-login limiter.
                 ThrottleRequests::class.':admin-login',
             ])
             ->authMiddleware([
