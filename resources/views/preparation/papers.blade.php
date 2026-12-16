@@ -13,7 +13,6 @@
         @if ($pdfs->isEmpty())
             <div class="reading">
                 <p>No papers have been published yet. Check back soon — new PDFs appear here as soon as they're approved in the admin.</p>
-                <p class="fine">Staff: upload a PDF at <a href="/admin/pdfs">Content → PDFs</a>, set <strong>Access = Public</strong> and <strong>Where to list = {{ $heading }}</strong>.</p>
             </div>
         @else
             <div class="resource-grid">

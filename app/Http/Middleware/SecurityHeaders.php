@@ -26,7 +26,8 @@ class SecurityHeaders
     {
         $response = $next($request);
 
-        $isAdmin  = $request->is('admin', 'admin/*');
+        $adminPath = config('app.admin_path');
+        $isAdmin  = $request->is($adminPath, $adminPath.'/*');
         $isStudy  = $request->is('study', 'study/*');
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');

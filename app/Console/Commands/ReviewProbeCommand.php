@@ -25,7 +25,7 @@ class ReviewProbeCommand extends Command
     {
         $slug = $this->argument('slug');
         if (!Book::query()->where('slug', $slug)->exists()) {
-            $this->error("Book not found: $slug. Try one from /admin/books.");
+            $this->error("Book not found: $slug. Check the Books list in the admin panel.");
             return self::FAILURE;
         }
 

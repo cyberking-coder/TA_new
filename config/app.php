@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // Filament admin URL segment. Set ADMIN_PATH in .env to a hard-to-guess value.
+    'admin_path' => trim((string) env('ADMIN_PATH', 'admin'), '/'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

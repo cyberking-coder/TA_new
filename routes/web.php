@@ -116,7 +116,7 @@ Route::get('/pdfs/{id}', [PdfDownloadController::class, 'publicDownload'])->wher
 Route::get('/robots.txt', function () {
     $env = config('app.env');
     $body = $env === 'production'
-        ? "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /study\nDisallow: /checkout\nDisallow: /payment\nSitemap: ".url('/sitemap.xml')."\n"
+        ? "User-agent: *\nAllow: /\nDisallow: /study\nDisallow: /checkout\nDisallow: /payment\nSitemap: ".url('/sitemap.xml')."\n"
         : "User-agent: *\nDisallow: /\n";
     return response($body, 200, ['Content-Type' => 'text/plain']);
 });

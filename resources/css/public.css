@@ -790,7 +790,7 @@ body.page-shell .site-footer{flex-shrink:0}
   min-width:820px;grid-template-columns:1.1fr 1fr 1fr;
 }
 /* Edge-of-screen: shift the last nav item's mega to the right */
-#mainnav .nav-root > li:nth-last-child(-n+3) .dropdown.mega{left:auto;right:0}
+#mainnav .nav-root > li:nth-last-child(-n+4) .dropdown.mega{left:auto;right:0}
 #mainnav .mega .mega-col{display:flex;flex-direction:column;gap:6px;min-width:0}
 #mainnav .mega .mega-title{
   font:600 11px/1.1 var(--sans);letter-spacing:.16em;text-transform:uppercase;
@@ -828,7 +828,7 @@ body.page-shell .site-footer{flex-shrink:0}
 body.nav-open{overflow:hidden}
 
 /* Mobile — proper hamburger drawer. */
-@media(max-width:860px){
+@media(max-width:1080px){
   .menu{display:inline-flex}
   #mainnav{
     display:none;position:absolute;left:0;right:0;top:100%;
@@ -2261,63 +2261,6 @@ img, video, iframe, table { max-width: 100%; height: auto; }
     padding: 0;
 }
 
-/* Two-column dropdown on wider screens for the longer menus — keeps
-   the overall menu card from stretching past the nav bar. */
-@media (min-width: 1100px) {
-    .has-dropdown .dropdown {
-        min-width: 260px;
-    }
-    /* "Join the TA" has many items — go two columns. */
-    .has-dropdown:nth-child(3) .dropdown {
-        min-width: 460px;
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        column-gap: 0.5rem;
-    }
-    .has-dropdown:nth-child(3) .dropdown .dropdown-group,
-    .has-dropdown:nth-child(3) .dropdown .dropdown-sep {
-        grid-column: 1 / -1;
-    }
-}
-
-/* Mobile menu — flatten to a scrollable drawer with section headings
-   visible, no accordions, no nested dropdowns. */
-@media (max-width: 920px) {
-    #mainnav .nav-root {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-    }
-    #mainnav .has-dropdown .dropdown {
-        position: static !important;
-        display: block !important;
-        box-shadow: none !important;
-        border: 0 !important;
-        background: transparent !important;
-        padding: 0.25rem 0 0.5rem 0.75rem !important;
-        min-width: 0 !important;
-        grid-template-columns: 1fr !important;
-    }
-    #mainnav .nav-trigger {
-        pointer-events: none;   /* on mobile the whole menu is open; no toggle */
-        font-weight: 600;
-        padding-top: 0.75rem;
-    }
-    #mainnav .nav-trigger .caret { display: none; }
-    #mainnav .dropdown a {
-        display: block;
-        padding: 0.65rem 0.5rem;
-        border-bottom: 1px solid #efede2;
-        min-height: 44px;
-    }
-    #mainnav .dropdown .dropdown-group {
-        font-size: 10px;
-        color: #8c6d1f;
-        padding: 0.75rem 0.5rem 0.25rem;
-    }
-    #mainnav .dropdown .dropdown-sep { display: none; }
-}
-
 /* Contact-page tab panel styling. */
 .contact-topic-panel {
     margin-top: 0.75rem;
@@ -2369,3 +2312,76 @@ img, video, iframe, table { max-width: 100%; height: auto; }
     font-variant-numeric: tabular-nums;
 }
 .otp-countdown strong { color: #CC5500; }
+
+
+/* ╔══════════════════════════════════════════════════════════════╗
+   ║  MILITARY THEME (Dec 2026)                                   ║
+   ║  Olive drab + army green + khaki + brass. Overrides the      ║
+   ║  sage/amber tokens so every var()-driven rule flips.         ║
+   ╚══════════════════════════════════════════════════════════════╝ */
+:root{
+  --army:        #2f3b1f;   /* army green (header/footer) */
+  --army-deep:   #1f2814;
+  --olive-drab:  #4b5320;
+  --khaki:       #c3b091;
+  --khaki-wash:  #e7dfc8;
+  --sand:        #f4efe1;
+  --brass-gold:  #c9a23f;
+
+  --sage:        var(--olive-drab);
+  --sage-deep:   var(--olive-drab);
+  --sage-wash:   var(--khaki-wash);
+  --amber:       #9a7b22;
+  --amber-dark:  #6f5714;
+  --amber-soft:  #efe3bf;
+
+  --paper:       #faf7ee;
+  --white:       #fffdf6;
+  --olive:       var(--khaki-wash);
+  --edge:        #d3c9ad;
+  --ink:         #1f2614;
+  --muted:       #5c5f48;
+  --brass:       var(--amber);
+  --brass-dark:  var(--amber-dark);
+}
+body{background:var(--paper) !important}
+
+/* Header: army green band, khaki wordmark, brass motto. */
+header{background:var(--army) !important;border-top:3px solid var(--brass-gold) !important;border-bottom:1px solid var(--army-deep) !important;color:#f1ead2}
+.brand-wordmark .brand-name{color:#efe6c8}
+.brand-wordmark .brand-motto{color:var(--brass-gold)}
+@media(min-width:1081px){
+  #mainnav .nav-root > li > a,
+  #mainnav .nav-root > li > .nav-trigger{color:#efe6c8}
+  #mainnav .nav-root > li > a:hover,
+  #mainnav .nav-root > li > .nav-trigger:hover{color:#fff}
+  #mainnav .nav-root > li > a::after{background:var(--brass-gold) !important}
+}
+.menu{border-color:rgba(239,230,200,.45) !important;color:#efe6c8 !important;background:transparent !important}
+@media(max-width:1080px){
+  #mainnav{background:var(--sand) !important}
+}
+@media(min-width:1081px){#mainnav .dropdown,#mainnav .subdropdown{background:var(--white) !important;color:var(--ink)}}
+@media(max-width:1080px){#mainnav .nav-trigger .caret{display:none}}
+#mainnav .mega .mega-title{color:var(--olive-drab);text-transform:none;letter-spacing:.02em;font-size:13px;font-weight:700}
+#mainnav .mega .mega-title a{padding:0 !important;color:inherit;display:inline-flex;gap:6px;align-items:center}
+#mainnav .mega .mega-title a:hover{color:var(--amber-dark);text-decoration:underline}
+
+/* Hero: deep army-green overlay. */
+.hero,.hero-fullbleed{background:var(--army-deep) !important}
+.hero-fullbleed::after,.hero.has-image::after{
+  background:linear-gradient(90deg,rgba(26,33,16,.96) 0%,rgba(31,40,20,.86) 26%,rgba(36,45,22,.55) 50%,rgba(36,45,22,.12) 84%,transparent 100%) !important;
+}
+.editorial-title em,.hero em{color:var(--brass-gold) !important}
+.hero .button,.hero-book-overlay .button{background:var(--brass-gold) !important;color:var(--army-deep) !important;border-color:var(--brass-gold) !important}
+
+/* Washes + strips in khaki. */
+.pagehead,.route-band{background:var(--khaki-wash) !important;border-bottom-color:var(--edge) !important}
+.update-strip{background:#ece5cf !important}
+
+/* Buttons: olive drab. */
+.button,.btn,.tools .login{background:var(--olive-drab) !important;color:#fbf7e8 !important;border-color:var(--olive-drab) !important}
+.button:hover,.btn:hover{background:var(--army) !important}
+
+/* Footer: deepest army green with khaki text. */
+.site-footer{background:var(--army-deep) !important;color:#e6dcbc !important;border-top:3px solid var(--brass-gold) !important}

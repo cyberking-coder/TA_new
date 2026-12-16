@@ -1,7 +1,7 @@
 <section class="frame history" aria-labelledby="history-heading">
     <header class="history-head">
         <p class="eyebrow">SINCE 1857</p>
-        <h2 id="history-heading">History &amp; introduction</h2>
+        <h2 id="history-heading">History &amp; Introduction</h2>
         <p class="history-lede">A second line of defence to the Regular Army — raised from citizens with civilian lives, serving the Indian Army when the nation calls.</p>
     </header>
 

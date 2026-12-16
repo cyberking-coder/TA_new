@@ -8,14 +8,22 @@ class PagesController extends Controller
 {
     public function show(string $slug)
     {
+        $hasCustom = preg_match('/^[a-z0-9-]+$/', $slug) && view()->exists("pages.custom.$slug");
+
         $page = Page::query()->published()->where('slug', $slug)->first();
+
+        // Bespoke blades carry their own content, so they render even when
+        // no DB row has been seeded for the slug yet.
+        if (!$page && $hasCustom) {
+            $page = new Page([
+                'slug'  => $slug,
+                'title' => \Illuminate\Support\Str::title(str_replace('-', ' ', $slug)),
+                'body'  => '',
+            ]);
+        }
         abort_unless($page, 404);
 
-        // Use a bespoke blade when one exists for this slug, otherwise fall
-        // back to the generic Markdown renderer at pages/show.blade.php.
-        $template = view()->exists("pages.custom.$slug")
-            ? "pages.custom.$slug"
-            : 'pages.show';
+        $template = $hasCustom ? "pages.custom.$slug" : 'pages.show';
 
         return view($template, [
             'title' => ($page->seo_title ?: $page->title).' — Territorial Army exam guide',
