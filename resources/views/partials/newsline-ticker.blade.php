@@ -13,7 +13,7 @@
                     @foreach ($items as $item)
                         <li>
                             <a href="{{ $item['url'] }}" target="_blank" rel="noopener noreferrer">
-                                {{ $item['title'] }}
+                                {{ $item['title'] }} <x-new-badge :until="$item['new_until'] ?? null" />
                             </a>
                         </li>
                     @endforeach
@@ -22,7 +22,7 @@
                     @foreach ($items as $item)
                         <li>
                             <a href="{{ $item['url'] }}" target="_blank" rel="noopener noreferrer" tabindex="-1">
-                                {{ $item['title'] }}
+                                {{ $item['title'] }} <x-new-badge :until="$item['new_until'] ?? null" />
                             </a>
                         </li>
                     @endforeach
