@@ -140,4 +140,9 @@
             </button>
         </div>
     </div>
+    <nav class="mobile-quick" aria-label="Quick links">
+        <a href="{{ url('/pages/officer-civilian-candidates') }}">Join As An Officer</a>
+        <a href="{{ route('alerts.officer') }}">SMS Alerts</a>
+        <a href="{{ route('downloads.index') }}">What's New @if ($downloadsHasNew)<span class="nav-new" aria-label="New items available"><i>N</i><i>E</i><i>W</i></span>@endif</a>
+    </nav>
 </header>

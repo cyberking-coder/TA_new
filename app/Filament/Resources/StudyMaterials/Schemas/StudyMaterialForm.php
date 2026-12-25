@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\StudyMaterials\Schemas;
 
+use App\Models\Pdf;
 use App\Models\StudyMaterial;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
@@ -31,7 +33,27 @@ class StudyMaterialForm
                     ->searchable()
                     ->preload()
                     ->label('PDF file')
-                    ->helperText('Pick the file from the PDFs library.'),
+                    ->helperText('Pick an uploaded PDF, or click + to upload a new one right here.')
+                    ->createOptionForm([
+                        TextInput::make('title')->label('PDF title')->required()->maxLength(200),
+                        FileUpload::make('path')
+                            ->label('PDF file')
+                            ->required()
+                            ->disk('public')
+                            ->directory('pdfs')
+                            ->acceptedFileTypes(['application/pdf'])
+                            ->rules(['file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:'.(25 * 1024)])
+                            ->maxSize(25 * 1024),
+                    ])
+                    ->createOptionUsing(fn (array $data) => Pdf::create([
+                        'title'          => $data['title'],
+                        'download_label' => $data['title'],
+                        'path'           => $data['path'],
+                        'disk'           => Pdf::DISK_PRIVATE,
+                        'category'       => Pdf::CATEGORY_STUDY_MATERIAL,
+                        'mime'           => 'application/pdf',
+                        'uploaded_by'    => auth()->id(),
+                    ])->getKey()),
 
                 Select::make('book_edition_id')
                     ->relationship('bookEdition', 'id')

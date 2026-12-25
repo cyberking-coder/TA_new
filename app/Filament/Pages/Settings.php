@@ -7,6 +7,7 @@ use App\Support\FooterLinks;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
@@ -49,6 +50,10 @@ class Settings extends Page implements HasForms
             'otp_enabled'                 => AppSetting::bool('otp_enabled', false),
             'result_notification_enabled' => AppSetting::bool('result_notification_enabled', true),
             'newsline_speed'              => (string) AppSetting::get('newsline_speed', '28'),
+            'book_popup_enabled'          => AppSetting::bool('book_popup_enabled', true),
+            'label_sender_address'        => (string) AppSetting::get('label_sender_address', ''),
+            'book_popup_delay'            => (string) AppSetting::get('book_popup_delay', '1'),
+            'book_popup_hide_hours'       => (string) AppSetting::get('book_popup_hide_hours', '24'),
             'footer_columns'              => FooterLinks::columns(),
             'footer_copyright'            => AppSetting::get('footer_copyright', FooterLinks::DEFAULT_COPYRIGHT),
             'footer_note'                 => AppSetting::get('footer_note', FooterLinks::DEFAULT_NOTE),
@@ -67,6 +72,39 @@ class Settings extends Page implements HasForms
                             ->helperText('ON = candidates must verify their mobile with a one-time code. OFF = they can register directly.')
                             ->inline(false),
                     ]),
+
+                Section::make('Delivery Labels')
+                    ->description('Printed at the bottom of every address label from Orders → Print address.')
+                    ->schema([
+                        Textarea::make('label_sender_address')
+                            ->label('Sender (From) address')
+                            ->rows(3)
+                            ->maxLength(300)
+                            ->placeholder("Your name / business\nAddress line\nCity, State — PIN · Mobile"),
+                    ]),
+
+                Section::make('Book Popup')
+                    ->description('The book popup that appears when the home page opens or is refreshed.')
+                    ->schema([
+                        Toggle::make('book_popup_enabled')
+                            ->label('Show the book popup')
+                            ->helperText('OFF = the popup never appears.')
+                            ->inline(false)
+                            ->live(),
+                        Select::make('book_popup_delay')
+                            ->label('Appears after')
+                            ->options(['0' => 'Immediately', '1' => '1 second', '3' => '3 seconds', '5' => '5 seconds', '10' => '10 seconds', '20' => '20 seconds', '30' => '30 seconds'])
+                            ->required()
+                            ->native(false)
+                            ->visible(fn ($get) => (bool) $get('book_popup_enabled')),
+                        Select::make('book_popup_hide_hours')
+                            ->label('After a visitor clicks "Don\'t show again", hide it for')
+                            ->options(['0' => 'Never hide (no button)', '1' => '1 hour', '6' => '6 hours', '24' => '1 day', '72' => '3 days', '168' => '7 days', '720' => '30 days'])
+                            ->required()
+                            ->native(false)
+                            ->visible(fn ($get) => (bool) $get('book_popup_enabled')),
+                    ])
+                    ->columns(3),
 
                 Section::make('Home Page Newsline')
                     ->description('How fast the "Latest" ticker scrolls on the home page. It always pauses when a visitor hovers over it.')
@@ -143,6 +181,12 @@ class Settings extends Page implements HasForms
         $data = $this->form->getState();
         AppSetting::set('otp_enabled', (bool) ($data['otp_enabled'] ?? false), auth()->id());
         AppSetting::set('result_notification_enabled', (bool) ($data['result_notification_enabled'] ?? true), auth()->id());
+        AppSetting::set('label_sender_address', (string) ($data['label_sender_address'] ?? ''), auth()->id());
+        AppSetting::set('book_popup_enabled', (bool) ($data['book_popup_enabled'] ?? false), auth()->id());
+        if (array_key_exists('book_popup_delay', $data)) {
+            AppSetting::set('book_popup_delay', (string) (int) $data['book_popup_delay'], auth()->id());
+            AppSetting::set('book_popup_hide_hours', (string) (int) $data['book_popup_hide_hours'], auth()->id());
+        }
         $speed = (string) ($data['newsline_speed'] ?? '28');
         AppSetting::set('newsline_speed', array_key_exists($speed, self::NEWSLINE_SPEEDS) ? $speed : '28', auth()->id());
 

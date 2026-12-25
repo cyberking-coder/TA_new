@@ -3,7 +3,12 @@
 @section('content')
     {{-- Book-of-the-day popup. Shows on homepage load unless the visitor has
          clicked "Close for today" within the last 24 hours (localStorage). --}}
-    @if ($featuredBook)
+    @php
+        $popupOn = \App\Models\AppSetting::bool('book_popup_enabled', true);
+        $popupDelay = max(0, min(120, (int) \App\Models\AppSetting::get('book_popup_delay', 1)));
+        $popupHours = max(0, min(720, (int) \App\Models\AppSetting::get('book_popup_hide_hours', 24)));
+    @endphp
+    @if ($featuredBook && $popupOn)
         <div id="book-popup" class="book-popup" role="dialog" aria-labelledby="book-popup-heading" aria-modal="true" hidden>
             <div class="book-popup-backdrop" data-popup-close></div>
             <div class="book-popup-card">
@@ -28,10 +33,10 @@
                         </p>
                         <p class="book-popup-lede">The complete, up-to-date guide and solved-paper library for TA Commission candidates. Delivered across India.</p>
                         <div class="book-popup-actions">
-                            <a class="book-popup-btn book-popup-btn-buy" href="{{ route('checkout.show', $featuredBook->slug) }}">Buy now</a>
+                            <a class="book-popup-btn book-popup-btn-buy" href="{{ route('books.show', $featuredBook->slug) }}">Buy now</a>
                             <a class="book-popup-btn book-popup-btn-read" href="{{ route('books.show', $featuredBook->slug) }}">Learn more</a>
                         </div>
-                        <button type="button" class="book-popup-dismiss" data-popup-dismiss>Don't show again today</button>
+                        @if ($popupHours > 0)<button type="button" class="book-popup-dismiss" data-popup-dismiss>Don't show again {{ $popupHours <= 24 ? 'today' : 'for '.round($popupHours / 24).' days' }}</button>@endif
                     </div>
                 </div>
             </div>
@@ -48,8 +53,7 @@
                 function show() { popup.hidden = false; document.body.style.overflow = 'hidden'; }
                 function hide() { popup.hidden = true; document.body.style.overflow = ''; }
 
-                // Delay 400ms so the hero paints first, then reveal.
-                setTimeout(show, 400);
+                setTimeout(show, {{ $popupDelay * 1000 }} || 400);
 
                 popup.querySelectorAll('[data-popup-close]').forEach(function (el) {
                     el.addEventListener('click', hide);
@@ -57,7 +61,7 @@
                 var dismissBtn = popup.querySelector('[data-popup-dismiss]');
                 if (dismissBtn) {
                     dismissBtn.addEventListener('click', function () {
-                        try { localStorage.setItem(POPUP_KEY, (Date.now() + 24*60*60*1000).toString()); } catch (e) {}
+                        try { localStorage.setItem(POPUP_KEY, (Date.now() + {{ $popupHours }}*60*60*1000).toString()); } catch (e) {}
                         hide();
                     });
                 }
@@ -124,7 +128,7 @@
                 </div>
 
                 <div class="hero-book-overlay-actions">
-                    <a class="hero-book-btn hero-book-btn-buy" href="{{ route('checkout.show', $featuredBook->slug) }}">
+                    <a class="hero-book-btn hero-book-btn-buy" href="{{ route('books.show', $featuredBook->slug) }}">
                         Buy now
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
                     </a>

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Pages\Schemas;
 
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\RichEditor\TextColor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -50,9 +51,17 @@ class PageForm
                     ->required(fn ($get) => !$get('use_designed_layout'))
                     ->columnSpanFull()
                     ->toolbarButtons([
-                        'bold', 'italic', 'underline', 'strike', 'link',
+                        'bold', 'italic', 'underline', 'strike', 'textColor', 'highlight', 'link',
                         'bulletList', 'orderedList', 'h2', 'h3', 'blockquote',
-                        'codeBlock', 'attachFiles', 'undo', 'redo',
+                        'attachFiles', 'undo', 'redo',
+                    ])
+                    ->textColors([
+                        'red'    => TextColor::make('Red', '#c0261b'),
+                        'green'  => TextColor::make('Army green', '#3f6b1f'),
+                        'blue'   => TextColor::make('Blue', '#1d4f9c'),
+                        'orange' => TextColor::make('Orange', '#c85a00'),
+                        'maroon' => TextColor::make('Maroon', '#7a1f2b'),
+                        'brass'  => TextColor::make('Brass', '#9a7b22'),
                     ])
                     ->fileAttachmentsDisk('public')
                     ->fileAttachmentsDirectory('page-attachments')

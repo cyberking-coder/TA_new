@@ -6,12 +6,9 @@ use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Orders\Tables\OrdersTable;
 use App\Models\Order;
 use Filament\Actions\Action;
-use Filament\Forms\Components\FileUpload;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ListOrders extends ListRecords
@@ -60,21 +57,6 @@ class ListOrders extends ListRecords
                 ->color('success')
                 ->action(fn () => $this->downloadCsv()),
 
-            Action::make('upload_consignments')
-                ->label('Upload Consignment CSV')
-                ->icon('heroicon-o-arrow-up-tray')
-                ->color('gray')
-                ->modalDescription('CSV with two columns: order number, consignment number. A header row is fine. Matching orders are marked Shipped.')
-                ->schema([
-                    FileUpload::make('csv')
-                        ->label('CSV file')
-                        ->disk('local')
-                        ->directory('consignment-uploads')
-                        ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel'])
-                        ->maxSize(2048)
-                        ->required(),
-                ])
-                ->action(fn (array $data) => $this->importConsignments((string) $data['csv'])),
         ];
     }
 
@@ -127,39 +109,5 @@ class ListOrders extends ListRecords
             return "'".$v;
         }
         return $v;
-    }
-
-    private function importConsignments(string $path): void
-    {
-        $disk = Storage::disk('local');
-        $updated = 0;
-        $missing = [];
-
-        try {
-            $fh = fopen($disk->path($path), 'r');
-            while (($row = fgetcsv($fh)) !== false) {
-                $ref = trim((string) ($row[0] ?? ''));
-                $num = trim((string) ($row[1] ?? ''));
-                if ($ref === '' || $num === '' || stripos($ref, 'order') !== false) {
-                    continue;
-                }
-                $order = Order::where('order_ref', $ref)->first();
-                if (!$order) {
-                    $missing[] = $ref;
-                    continue;
-                }
-                OrdersTable::setConsignment($order, mb_substr($num, 0, 64));
-                $updated++;
-            }
-            fclose($fh);
-        } finally {
-            $disk->delete($path);
-        }
-
-        Notification::make()
-            ->title("Consignments saved for {$updated} order(s)")
-            ->body($missing ? 'Not found: '.implode(', ', array_slice($missing, 0, 10)).(count($missing) > 10 ? ' …' : '') : null)
-            ->status($missing ? 'warning' : 'success')
-            ->send();
     }
 }

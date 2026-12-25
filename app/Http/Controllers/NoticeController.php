@@ -104,7 +104,7 @@ class NoticeController extends Controller
             'type' => $notice->type,
             'exam_name' => $notice->exam?->name ?? '—',
             'source_label' => $notice->source_label ?? 'Issuing source',
-            'source_url' => $notice->source_url ?? '#',
+            'source_url' => $notice->pdf ? route('pdfs.public', $notice->pdf->id) : ($notice->source_url ?: '#'),
             'source_size' => $notice->pdf?->sizeLabel() ?? '—',
         ];
 

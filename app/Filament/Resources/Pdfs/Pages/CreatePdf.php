@@ -8,4 +8,9 @@ use Filament\Resources\Pages\CreateRecord;
 class CreatePdf extends CreateRecord
 {
     protected static string $resource = PdfResource::class;
+
+    protected function afterCreate(): void
+    {
+        \App\Filament\Resources\Pdfs\Schemas\PdfForm::syncPlacements($this->record, $this->data);
+    }
 }

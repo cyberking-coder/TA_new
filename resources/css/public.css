@@ -2385,3 +2385,38 @@ header.site-header{background:var(--army) !important;border-top:3px solid var(--
 
 /* Footer: deepest army green with khaki text. */
 .site-footer{background:var(--army-deep) !important;color:#e6dcbc !important;border-top:3px solid var(--brass-gold) !important}
+
+/* Coloured / highlighted text from the admin page editor. */
+.page-body span.color,.page-doc-body span.color{color:var(--color)}
+.page-body span[data-color="red"]{color:#c0261b}
+.page-body span[data-color="green"]{color:#3f6b1f}
+.page-body span[data-color="blue"]{color:#1d4f9c}
+.page-body span[data-color="orange"]{color:#c85a00}
+.page-body span[data-color="maroon"]{color:#7a1f2b}
+.page-body span[data-color="brass"]{color:#9a7b22}
+.page-body mark{background:#fff1a8;color:inherit;padding:0 .15em;border-radius:2px}
+
+/* Mobile quick links under the header bar. */
+.mobile-quick{display:none}
+@media(max-width:1080px){
+  .mobile-quick{display:flex;border-top:1px solid rgba(239,230,200,.18);background:var(--army-deep)}
+  .mobile-quick a{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:5px;text-align:center;
+    padding:10px 4px;color:#efe6c8;font:600 12.5px/1.2 var(--sans);border-right:1px solid rgba(239,230,200,.14)}
+  .mobile-quick a:last-child{border-right:0}
+  .mobile-quick a:hover{text-decoration:none;color:#fff;background:rgba(255,255,255,.05)}
+  .mobile-quick .nav-new{transform:scale(.85)}
+}
+
+/* Mobile hero: show the photo as its own band above the text instead of a
+   heavily darkened background crop. */
+@media(max-width:980px){
+  .hero.has-image{display:flex;flex-direction:column}
+  .hero.has-image > .hero-slider,
+  .hero.has-image > .landscape{position:relative;inset:auto;width:100%;height:auto;aspect-ratio:16/10;z-index:0;flex:0 0 auto}
+  .hero.has-image > .hero-slider .hero-slide{object-position:center 30%}
+  .hero.has-image > .landscape{object-position:center 30%}
+  .hero.has-image::after{display:none !important}
+}
+@media(max-width:980px){
+  .hero.has-image > .hero-inner{padding-top:26px}
+}

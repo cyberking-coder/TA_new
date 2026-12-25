@@ -27,6 +27,30 @@ class PdfForm
                 ->options(Pdf::categoryOptions())
                 ->helperText('Controls which public page this PDF appears on.'),
 
+            Select::make('_show_on_pages')
+                ->label('Also show on these pages (optional)')
+                ->multiple()
+                ->searchable()
+                ->options(fn () => \App\Models\Page::query()->orderBy('title')->pluck('title', 'id')->all())
+                ->dehydrated(false)
+                ->afterStateHydrated(fn (Select $component, $record) =>
+                    $component->state($record ? \App\Models\Page::where('pdf_id', $record->id)->pluck('id')->all() : [])
+                )
+                ->helperText('The PDF appears as a download card at the top of each chosen page (e.g. Syllabus, Medical Examination, SSB, TA Policies).')
+                ->columnSpanFull(),
+
+            Select::make('_show_on_notices')
+                ->label('Attach to these notices (optional)')
+                ->multiple()
+                ->searchable()
+                ->options(fn () => \App\Models\Notice::query()->latest('published_on')->limit(300)->pluck('title', 'id')->all())
+                ->dehydrated(false)
+                ->afterStateHydrated(fn (Select $component, $record) =>
+                    $component->state($record ? \App\Models\Notice::where('pdf_id', $record->id)->pluck('id')->all() : [])
+                )
+                ->helperText('The PDF is shown as the download on each chosen notice.')
+                ->columnSpanFull(),
+
             Select::make('disk')
                 ->label('Access')
                 ->required()
@@ -84,5 +108,18 @@ class PdfForm
                 ),
             Hidden::make('size_bytes')->default(0),
         ])->columns(2);
+    }
+
+    // Links this PDF to the pages/notices picked in the form; unlinks ones removed.
+    public static function syncPlacements(\App\Models\Pdf $pdf, array $formState): void
+    {
+        foreach ([\App\Models\Page::class => '_show_on_pages', \App\Models\Notice::class => '_show_on_notices'] as $model => $key) {
+            $ids = array_map('intval', (array) ($formState[$key] ?? []));
+            $model::where('pdf_id', $pdf->id)->whereNotIn('id', $ids ?: [0])->update(['pdf_id' => null]);
+            if ($ids) {
+                $model::whereIn('id', $ids)->update(['pdf_id' => $pdf->id]);
+            }
+        }
+        try { \Illuminate\Support\Facades\Cache::forget('home.latest_notices'); } catch (\Throwable $e) {}
     }
 }

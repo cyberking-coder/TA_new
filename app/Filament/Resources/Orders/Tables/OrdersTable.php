@@ -4,8 +4,9 @@ namespace App\Filament\Resources\Orders\Tables;
 
 use App\Models\Order;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Illuminate\Database\Eloquent\Collection;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -90,9 +91,25 @@ class OrdersTable
                     ->sortable(['created_at']),
             ])
             ->recordUrl(null)
+            ->toolbarActions([
+                BulkAction::make('print_labels')
+                    ->label('Print address labels')
+                    ->icon('heroicon-o-printer')
+                    ->action(fn (Collection $records, $livewire) => $livewire->js(
+                        'window.open('.json_encode(route('admin.orders.labels', ['ids' => $records->pluck('id')->implode(',')])).', "_blank")'
+                    ))
+                    ->deselectRecordsAfterCompletion(),
+            ])
             ->recordActions([
                 self::changeStatusAction(),
-                self::consignmentAction(),
+                Action::make('print_label')
+                    ->label('Print address')
+                    ->icon('heroicon-o-printer')
+                    ->color('gray')
+                    ->button()
+                    ->size('sm')
+                    ->url(fn (Order $o) => route('admin.orders.labels', ['ids' => $o->id]))
+                    ->openUrlInNewTab(),
             ]);
     }
 
@@ -134,43 +151,6 @@ class OrdersTable
                 $o->save();
                 Notification::make()->title('Status updated')->success()->send();
             });
-    }
-
-    public static function consignmentAction(): Action
-    {
-        return Action::make('consignment')
-            ->label(fn (Order $o) => empty($o->shipping_json['consignment']) ? 'Add consignment' : 'Edit consignment')
-            ->icon('heroicon-o-truck')
-            ->color('info')
-            ->button()
-            ->size('sm')
-            ->modalHeading(fn (Order $o) => 'Consignment — order '.$o->order_ref)
-            ->fillForm(fn (Order $o) => ['consignment' => $o->shipping_json['consignment'] ?? ''])
-            ->schema([
-                TextInput::make('consignment')
-                    ->label('Consignment / tracking number')
-                    ->maxLength(64)
-                    ->helperText('Leave empty to remove. Saving a number marks the order as Shipped.'),
-            ])
-            ->action(function (Order $o, array $data) {
-                self::setConsignment($o, trim((string) ($data['consignment'] ?? '')));
-                Notification::make()->title('Consignment saved')->success()->send();
-            });
-    }
-
-    public static function setConsignment(Order $o, string $number): void
-    {
-        $ship = $o->shipping_json ?? [];
-        if ($number === '') {
-            unset($ship['consignment']);
-        } else {
-            $ship['consignment'] = $number;
-            if ($o->dispatch_status === Order::DISPATCH_UNSHIPPED) {
-                $o->dispatch_status = Order::DISPATCH_SHIPPED;
-            }
-        }
-        $o->shipping_json = $ship;
-        $o->save();
     }
 
     public static function addressText(Order $o): string

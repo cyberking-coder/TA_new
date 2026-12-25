@@ -10,6 +10,11 @@ class EditPdf extends EditRecord
 {
     protected static string $resource = PdfResource::class;
 
+    protected function afterSave(): void
+    {
+        \App\Filament\Resources\Pdfs\Schemas\PdfForm::syncPlacements($this->record, $this->data);
+    }
+
     protected function getHeaderActions(): array
     {
         return [

@@ -104,6 +104,13 @@ Route::post('/study/reset/{token}', [StudyController::class, 'resetSubmit'])
     ->middleware('throttle:buyer-reset')
     ->name('study.reset.submit');
 
+// Printable delivery labels for the admin Orders screen.
+Route::get('/'.config('app.admin_path').'/orders/labels', \App\Http\Controllers\OrderLabelsController::class)
+    ->name('admin.orders.labels');
+
+// Old site's review link.
+Route::redirect('/submit_review', '/books/tac-examination-book/review', 301);
+
 // Static legacy content pages, served from the Pages model.
 Route::get('/pages/{slug}', [PagesController::class, 'show'])->name('pages.show');
 
