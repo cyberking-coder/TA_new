@@ -12,7 +12,7 @@ class Page extends Model
     use HasNewBadge;
 
     protected $fillable = [
-        'legacy_id', 'slug', 'parent_id', 'menu_label', 'title', 'body',
+        'legacy_id', 'slug', 'parent_id', 'menu_label', 'title', 'body', 'content_source',
         'seo_title', 'seo_description', 'pdf_id', 'status', 'published_at', 'author_id', 'new_until',
     ];
 

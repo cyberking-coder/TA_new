@@ -8,4 +8,10 @@ use Filament\Resources\Pages\CreateRecord;
 class CreatePage extends CreateRecord
 {
     protected static string $resource = PageResource::class;
+
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        $data['content_source'] = ($this->data['use_designed_layout'] ?? false) ? 'designed' : 'editor';
+        return $data;
+    }
 }

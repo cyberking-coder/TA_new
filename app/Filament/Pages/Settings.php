@@ -3,8 +3,11 @@
 namespace App\Filament\Pages;
 
 use App\Models\AppSetting;
+use App\Support\FooterLinks;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -46,6 +49,9 @@ class Settings extends Page implements HasForms
             'otp_enabled'                 => AppSetting::bool('otp_enabled', false),
             'result_notification_enabled' => AppSetting::bool('result_notification_enabled', true),
             'newsline_speed'              => (string) AppSetting::get('newsline_speed', '28'),
+            'footer_columns'              => FooterLinks::columns(),
+            'footer_copyright'            => AppSetting::get('footer_copyright', FooterLinks::DEFAULT_COPYRIGHT),
+            'footer_note'                 => AppSetting::get('footer_note', FooterLinks::DEFAULT_NOTE),
         ]);
     }
 
@@ -70,6 +76,45 @@ class Settings extends Page implements HasForms
                             ->options(self::NEWSLINE_SPEEDS)
                             ->required()
                             ->native(false),
+                    ]),
+
+                Section::make('Footer Links')
+                    ->description('Columns and links shown in the site footer. Use a site path like /pages/privacy, or a full https:// link.')
+                    ->collapsible()
+                    ->schema([
+                        Repeater::make('footer_columns')
+                            ->label('Footer columns')
+                            ->schema([
+                                TextInput::make('heading')->label('Column heading')->maxLength(40)->required(),
+                                Repeater::make('links')
+                                    ->label('Links')
+                                    ->schema([
+                                        TextInput::make('label')->label('Link text')->maxLength(60)->required(),
+                                        TextInput::make('url')
+                                            ->label('Link to')
+                                            ->placeholder('/pages/privacy')
+                                            ->maxLength(255)
+                                            ->required()
+                                            ->regex('#^(/(?!/)|https?://|mailto:|tel:)#i')
+                                            ->validationMessages(['regex' => 'Start with / for a site page, or https:// for another site.']),
+                                    ])
+                                    ->columns(2)
+                                    ->reorderable()
+                                    ->addActionLabel('Add link')
+                                    ->defaultItems(1),
+                            ])
+                            ->itemLabel(fn (array $state) => $state['heading'] ?? null)
+                            ->reorderable()
+                            ->collapsible()
+                            ->maxItems(4)
+                            ->addActionLabel('Add column'),
+                        TextInput::make('footer_copyright')
+                            ->label('Copyright line')
+                            ->prefix('Copyright © '.now()->year)
+                            ->maxLength(120),
+                        TextInput::make('footer_note')
+                            ->label('Footer note')
+                            ->maxLength(120),
                     ]),
 
                 Section::make('TA Office Written Examination')
@@ -100,6 +145,17 @@ class Settings extends Page implements HasForms
         AppSetting::set('result_notification_enabled', (bool) ($data['result_notification_enabled'] ?? true), auth()->id());
         $speed = (string) ($data['newsline_speed'] ?? '28');
         AppSetting::set('newsline_speed', array_key_exists($speed, self::NEWSLINE_SPEEDS) ? $speed : '28', auth()->id());
+
+        $columns = array_values(array_map(fn ($c) => [
+            'heading' => (string) ($c['heading'] ?? ''),
+            'links'   => array_values(array_map(fn ($l) => [
+                'label' => (string) ($l['label'] ?? ''),
+                'url'   => (string) ($l['url'] ?? ''),
+            ], $c['links'] ?? [])),
+        ], $data['footer_columns'] ?? []));
+        AppSetting::set('footer_columns', json_encode($columns, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), auth()->id());
+        AppSetting::set('footer_copyright', (string) ($data['footer_copyright'] ?? ''), auth()->id());
+        AppSetting::set('footer_note', (string) ($data['footer_note'] ?? ''), auth()->id());
 
         Notification::make()->title('Settings saved')->success()->send();
     }

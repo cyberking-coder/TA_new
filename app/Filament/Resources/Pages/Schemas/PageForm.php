@@ -6,6 +6,8 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use App\Support\DesignedPage;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
@@ -37,8 +39,15 @@ class PageForm
                 TextInput::make('menu_label')
                     ->maxLength(80)
                     ->helperText('Optional. Shown in nav menus instead of the full title.'),
+                Toggle::make('use_designed_layout')
+                    ->label('Show the designed layout on the website')
+                    ->helperText('ON: the site shows the built-in designed version of this page. OFF: the site shows the content in the editor below. Editing the content turns this OFF automatically.')
+                    ->visible(fn ($get) => DesignedPage::editable($get('slug')))
+                    ->dehydrated(false)
+                    ->live()
+                    ->columnSpanFull(),
                 RichEditor::make('body')
-                    ->required()
+                    ->required(fn ($get) => !$get('use_designed_layout'))
                     ->columnSpanFull()
                     ->toolbarButtons([
                         'bold', 'italic', 'underline', 'strike', 'link',
@@ -50,6 +59,9 @@ class PageForm
                     ->fileAttachmentsVisibility('public')
                     ->live(onBlur: true)
                     ->afterStateUpdated(function ($state, $get, $set) {
+                        if (DesignedPage::editable($get('slug'))) {
+                            $set('use_designed_layout', false);
+                        }
                         if (blank($get('seo_description'))) {
                             $plain = trim(preg_replace('/\s+/', ' ', strip_tags((string) $state)));
                             $set('seo_description', Str::limit($plain, 155, ''));
@@ -68,9 +80,15 @@ class PageForm
                     ->preload()
                     ->nullable()
                     ->helperText('Shown as a download card at the top of the page body. Upload a PDF in PDFs first.'),
-                TextInput::make('status')
+                Select::make('status')
+                    ->options([
+                        'published' => 'Published',
+                        'draft'     => 'Draft (hidden)',
+                        'withdrawn' => 'Withdrawn (hidden)',
+                    ])
                     ->required()
-                    ->default('draft'),
+                    ->default('published')
+                    ->native(false),
                 DateTimePicker::make('published_at'),
                 Select::make('author_id')
                     ->relationship('author', 'name'),

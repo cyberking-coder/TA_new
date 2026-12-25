@@ -8,7 +8,7 @@ class PagesController extends Controller
 {
     public function show(string $slug)
     {
-        $hasCustom = preg_match('/^[a-z0-9-]+$/', $slug) && view()->exists("pages.custom.$slug");
+        $hasCustom = \App\Support\DesignedPage::exists($slug);
 
         $page = Page::query()->published()->where('slug', $slug)->first();
 
@@ -23,7 +23,10 @@ class PagesController extends Controller
         }
         abort_unless($page, 404);
 
-        $template = $hasCustom ? "pages.custom.$slug" : 'pages.show';
+        // Once an admin edits the page, their saved content wins over the template.
+        $template = $hasCustom && (!$page->exists || \App\Support\DesignedPage::usesDesign($page))
+            ? "pages.custom.$slug"
+            : 'pages.show';
 
         return view($template, [
             'title' => ($page->seo_title ?: $page->title).' — Territorial Army exam guide',
