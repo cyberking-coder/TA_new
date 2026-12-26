@@ -23,11 +23,17 @@ class BookEditionForm
             '_price'          => $e ? self::rupees($e->price_paise) : null,
             '_stock_state'    => $e?->stock_state ?? 'in_stock',
             '_delivery_blurb' => $e?->delivery_blurb,
+            '_shipping'       => self::rupees((int) $book->shipping_paise),
         ];
     }
 
     public static function save(Book $book, array $state): void
     {
+        $shipping = self::paise(filled($state['_shipping'] ?? null) ? $state['_shipping'] : '0');
+        if ($shipping !== null && (int) $book->shipping_paise !== $shipping) {
+            $book->forceFill(['shipping_paise' => $shipping])->saveQuietly();
+        }
+
         $paise = self::paise($state['_price'] ?? null);
         if ($paise === null) {
             return;

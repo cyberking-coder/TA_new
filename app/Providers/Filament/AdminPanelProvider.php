@@ -41,6 +41,10 @@ class AdminPanelProvider extends PanelProvider
                     app(\Illuminate\Foundation\Vite::class)(['resources/css/admin.css'])->toHtml()
                 ),
             )
+            ->renderHook(
+                'panels::user-menu.before',
+                fn () => view('filament.theme-toggle'),
+            )
             ->navigationGroups([
                 'Commerce',
                 'Content',

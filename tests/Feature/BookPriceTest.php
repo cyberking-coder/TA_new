@@ -34,4 +34,18 @@ class BookPriceTest extends TestCase
 
         $this->get('/books/tac-examination-book')->assertOk()->assertSee('1,299')->assertSee('Low stock');
     }
+
+    public function test_shipping_charge_is_added_once_per_order_and_shown_on_book_page(): void
+    {
+        $book = Book::create(['slug' => 'tac-examination-book', 'title' => 'TAC Book', 'status' => 'published', 'published_at' => now()]);
+        BookEditionForm::save($book, ['_price' => '1499', '_shipping' => '60', '_stock_state' => 'in_stock']);
+
+        $price = app(\App\Services\Checkout\PricingService::class)->price($book->fresh()->defaultEdition(), 2);
+        $this->assertSame(6000, $price->shippingPaise);
+        $this->assertSame(149900 * 2 + 6000, $price->totalPaise);
+        $this->get('/books/tac-examination-book')->assertOk()->assertSee('60 shipping');
+
+        BookEditionForm::save($book->fresh(), ['_price' => '1499', '_shipping' => '0', '_stock_state' => 'in_stock']);
+        $this->get('/books/tac-examination-book')->assertOk()->assertSee('Free shipping');
+    }
 }

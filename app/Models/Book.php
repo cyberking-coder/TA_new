@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Book extends Model
 {
-    protected $fillable = ['slug', 'title', 'author', 'description', 'cover_path', 'pdf_id', 'pdf_access', 'status', 'published_at'];
+    protected $fillable = ['slug', 'title', 'author', 'description', 'cover_path', 'pdf_id', 'pdf_access', 'shipping_paise', 'status', 'published_at'];
 
     protected $casts = ['published_at' => 'datetime'];
 

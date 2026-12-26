@@ -12,7 +12,7 @@
         <img src="{{ asset('assets/mark.svg') }}" alt="" width="22" height="26">
     </span>
     <div class="flex flex-col leading-tight">
-        <span class="text-[15px] font-semibold tracking-tight" style="color: {{ $text }};">Territorial Army</span>
-        <span class="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.22em]" style="color: {{ $sub }};">Admin Console</span>
+        <span class="ta-brand-name text-[15px] font-semibold tracking-tight" style="--ta-brand-color: {{ $text }};">Territorial Army</span>
+        <span class="ta-brand-sub mt-0.5 text-[10px] font-semibold uppercase tracking-[0.22em]" style="--ta-brand-sub: {{ $sub }};">Admin Console</span>
     </div>
 </div>

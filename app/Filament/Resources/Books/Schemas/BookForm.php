@@ -72,7 +72,15 @@ class BookForm
                             ->validationMessages(['regex' => 'Enter the price in rupees, e.g. 1499 or 1499.50'])
                             ->placeholder('1499')
                             ->dehydrated(false)
-                            ->helperText('In rupees. Shipping is added at checkout as set for the site.'),
+                            ->helperText('In rupees, per copy.'),
+                        TextInput::make('_shipping')
+                            ->label('Shipping charge')
+                            ->prefix('₹')
+                            ->default('0')
+                            ->regex('/^\d{1,6}(\.\d{1,2})?$/')
+                            ->validationMessages(['regex' => 'Enter the shipping charge in rupees, e.g. 0, 50 or 79.50'])
+                            ->dehydrated(false)
+                            ->helperText('Added once per order at checkout. 0 = free shipping.'),
                         TextInput::make('_edition_name')
                             ->label('Edition')
                             ->placeholder((string) now()->year)

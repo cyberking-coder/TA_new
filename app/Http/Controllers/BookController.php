@@ -51,6 +51,7 @@ class BookController extends Controller
             'description' => $book->description,
             'edition' => $edition?->edition_name ?? '',
             'price_inr' => $priceInr,
+            'shipping_inr' => intdiv((int) $book->shipping_paise, 100),
             'cover_url' => $cover,
             'stock_state' => $edition?->stock_state ?? 'in_stock',
             'included' => [

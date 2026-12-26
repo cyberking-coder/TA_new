@@ -23,7 +23,7 @@
                             <b>TAC</b>
                             <em>Examination<br>Book</em>
                         </span>
-                        <figcaption class="fine">Illustrative cover · upload the real jacket in /admin</figcaption>
+                        <figcaption class="fine">Illustrative cover</figcaption>
                     </figure>
                 @endif
 
@@ -46,7 +46,7 @@
                 <div class="product-pricebox">
                     <div>
                         <span class="product-price">&#8377;{{ number_format($book['price_inr'], 0) }}</span>
-                        <span class="product-price-note">INR · shipping extra where applicable</span>
+                        <span class="product-price-note">INR · @if (($book['shipping_inr'] ?? 0) > 0) + &#8377;{{ number_format($book['shipping_inr']) }} shipping @else Free shipping @endif</span>
                     </div>
                     <div class="product-stock product-stock--{{ $book['stock_state'] }}">
                         @if ($book['stock_state'] === 'in_stock')

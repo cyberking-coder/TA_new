@@ -191,3 +191,17 @@
     .fi-simple-layout::before { display: none; }
     .fi-simple-main { padding: 3rem 1.5rem 2rem !important; }
 }
+
+/* Top-bar light/dark switch. */
+.ta-theme-toggle{display:inline-flex;align-items:center;gap:8px;margin-inline-end:10px;padding:4px 6px;border-radius:999px;background:transparent;border:0;cursor:pointer;font-size:13px;font-weight:600;color:#374151}
+.dark .ta-theme-toggle{color:#e5e7eb}
+.ta-theme-toggle-track{position:relative;display:inline-block;width:44px;height:24px;border-radius:999px;background:#d1d5db;transition:background .2s}
+.dark .ta-theme-toggle-track{background:#059669}
+.ta-theme-toggle-thumb{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;color:#d97706;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s}
+.dark .ta-theme-toggle-thumb{transform:translateX(20px);background:#111827;color:#fbbf24}
+.ta-theme-toggle:focus-visible{outline:2px solid #059669;outline-offset:2px}
+@media (max-width:640px){.ta-theme-toggle-label{display:none}}
+.ta-brand-name{color:var(--ta-brand-color)}
+.ta-brand-sub{color:var(--ta-brand-sub)}
+.dark .ta-brand-name{color:#f3f0e3}
+.dark .ta-brand-sub{color:#d9b25c}

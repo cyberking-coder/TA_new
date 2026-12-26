@@ -26,7 +26,8 @@ class PricingService
         $unit = (int) $edition->price_paise;
         $subtotal = $unit * $quantity;
         $discount = 0; // Phase 4 ships with tier pricing OFF.
-        $shipping = (int) config('payments.shipping_paise_flat', 0);
+        // Flat per order, set on the book in the admin (0 = free); config is the fallback.
+        $shipping = (int) ($edition->book?->shipping_paise ?? config('payments.shipping_paise_flat', 0));
         $total = $subtotal - $discount + $shipping;
 
         return new PriceBreakdown(
