@@ -51,7 +51,8 @@ class PageForm
                             ->relationship('parent', 'title')
                             ->searchable()
                             ->preload()
-                            ->placeholder('None'),
+                            ->placeholder('None')
+                            ->helperText('The page appears in the website menu right under this page. Leave empty = not in the menu (link to it yourself).'),
                         Select::make('status')
                             ->label('Status')
                             ->options([

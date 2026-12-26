@@ -16,7 +16,18 @@ class Page extends Model
         'seo_title', 'seo_description', 'pdf_id', 'status', 'published_at', 'author_id', 'new_until',
     ];
 
-    protected $casts = ['published_at' => 'datetime', 'new_until' => 'datetime'];
+    protected static function booted(): void
+    {
+        $flush = function () {
+            foreach (['nav.child_pages', 'nav.pages.new_until'] as $key) {
+                \Illuminate\Support\Facades\Cache::forget($key);
+            }
+        };
+        static::saved($flush);
+        static::deleted($flush);
+    }
+
+        protected $casts = ['published_at' => 'datetime', 'new_until' => 'datetime'];
 
     public const STATUS_DRAFT     = 'draft';
     public const STATUS_PUBLISHED = 'published';

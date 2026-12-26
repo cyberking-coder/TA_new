@@ -46,7 +46,7 @@
     $toc = [];
     if (preg_match_all('#<h2\b[^>]*\bid=\"([^\"]+)\"[^>]*>(.*?)</h2>#is', $html, $mm, PREG_SET_ORDER)) {
         foreach ($mm as $row) {
-            $toc[] = ['id' => $row[1], 'title' => trim(strip_tags($row[2]))];
+            $toc[] = ['id' => $row[1], 'title' => html_entity_decode(trim(strip_tags($row[2])), ENT_QUOTES | ENT_HTML5, 'UTF-8')];
         }
     }
 @endphp
@@ -54,7 +54,15 @@
 @section('content')
     <div class="pagehead">
         <div class="frame">
-            <div class="crumb"><a href="{{ route('home') }}">Home</a> / {{ $page->title }}</div>
+            @php
+                $trail = [];
+                for ($p = $page->parent, $guard = 0; $p && $guard < 5; $p = $p->parent, $guard++) {
+                    array_unshift($trail, $p);
+                }
+            @endphp
+            <div class="crumb"><a href="{{ route('home') }}">Home</a> /
+                @foreach ($trail as $p)<a href="{{ url('/pages/'.$p->slug) }}">{{ $p->menu_label ?: $p->title }}</a> / @endforeach
+                {{ $page->title }}</div>
             <h1>{{ $page->title }}</h1>
             @if ($page->seo_description)
                 <p>{{ $page->seo_description }}</p>

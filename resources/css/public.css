@@ -2420,3 +2420,7 @@ header.site-header{background:var(--army) !important;border-top:3px solid var(--
 @media(max-width:980px){
   .hero.has-image > .hero-inner{padding-top:26px}
 }
+
+/* Pages added in the admin under a parent page: listed under the parent's menu link. */
+.mega li.nav-child a,.dropdown li.nav-child a{padding-left:22px;font-size:.95em;opacity:.92}
+.mega li.nav-child a,.dropdown li.nav-child a{border-left:2px solid rgba(154,123,34,.45);margin-left:10px}
