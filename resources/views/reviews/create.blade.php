@@ -168,7 +168,7 @@
 
                     <label class="review-field">
                         <span class="review-label">Your review</span>
-                        <textarea required name="body" rows="7" minlength="20" maxlength="2000" placeholder="What did you learn? Which sections helped most? Would you recommend it to a friend preparing for the exam?">{{ old('body') }}</textarea>
+                        <textarea required name="body" rows="7" minlength="20" maxlength="2000" placeholder="Take a moment to share your experience by writing an honest review / feedback about this edition of Territorial Army Examination book. Your valuable review will be useful for other aspirants. It will be sincerely appreciated.">{{ old('body') }}</textarea>
                         <p class="review-help">20 characters minimum · 2000 maximum</p>
                     </label>
 
