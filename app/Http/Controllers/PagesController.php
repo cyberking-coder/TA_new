@@ -59,6 +59,21 @@ class PagesController extends Controller
             $html = VisualPage::apply($html, $page->designed_html, $forEditor);
         }
 
+        // List this page's sub-pages at the bottom, so a page placed under one that
+        // only sits in the footer (Contact Us, About Us, Privacy…) can still be found.
+        if (! $forEditor && $page->exists) {
+            $children = Page::query()->published()->where('parent_id', $page->id)->where('id', '!=', $page->id)
+                ->get(['id', 'slug', 'title', 'menu_label', 'new_until'])
+                ->sortBy(fn ($p) => mb_strtolower($p->menu_label ?: $p->title));
+            if ($children->isNotEmpty()) {
+                $block = view('partials.child-pages', ['page' => $page, 'children' => $children])->render();
+                $pos = strripos($html, '</main>');
+                if ($pos !== false) {
+                    $html = substr_replace($html, $block, $pos, 0);
+                }
+            }
+        }
+
         return $html;
     }
 }

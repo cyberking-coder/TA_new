@@ -64,7 +64,7 @@ class PageForm
                                     }
                                 }
                             })
-                            ->helperText('The page appears in the website menu right under this page. Leave empty = not in the menu (link to it yourself).'),
+                            ->helperText('The page is listed at the bottom of the parent page, and in the top menu under it if the parent is in the top menu. Pages in the footer only (Contact Us, About Us, Privacy…) show it at their bottom; to add it to the footer too, use Footer links. Leave empty = not listed anywhere (link to it yourself).'),
                         Select::make('status')
                             ->label('Status')
                             ->options([
