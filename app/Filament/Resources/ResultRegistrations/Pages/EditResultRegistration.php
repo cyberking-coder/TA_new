@@ -8,6 +8,8 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditResultRegistration extends EditRecord
 {
+    use \App\Filament\Concerns\RedirectsToList;
+
     protected static string $resource = ResultRegistrationResource::class;
 
     protected function getHeaderActions(): array

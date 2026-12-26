@@ -8,6 +8,8 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditNotice extends EditRecord
 {
+    use \App\Filament\Concerns\RedirectsToList;
+
     protected static string $resource = NoticeResource::class;
 
     protected function getHeaderActions(): array

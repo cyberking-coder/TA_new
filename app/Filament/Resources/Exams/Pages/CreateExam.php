@@ -7,5 +7,7 @@ use Filament\Resources\Pages\CreateRecord;
 
 class CreateExam extends CreateRecord
 {
+    use \App\Filament\Concerns\RedirectsToList;
+
     protected static string $resource = ExamResource::class;
 }

@@ -9,6 +9,8 @@ use Illuminate\Support\Str;
 
 class CreateStudyMaterial extends CreateRecord
 {
+    use \App\Filament\Concerns\RedirectsToList;
+
     protected static string $resource = StudyMaterialResource::class;
 
     protected function mutateFormDataBeforeCreate(array $data): array

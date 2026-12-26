@@ -8,6 +8,8 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditNewslineItem extends EditRecord
 {
+    use \App\Filament\Concerns\RedirectsToList;
+
     protected static string $resource = NewslineItemResource::class;
 
     protected function getHeaderActions(): array

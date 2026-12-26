@@ -7,6 +7,8 @@ use Filament\Resources\Pages\CreateRecord;
 
 class CreatePage extends CreateRecord
 {
+    use \App\Filament\Concerns\RedirectsToList;
+
     protected static string $resource = PageResource::class;
 
     protected function mutateFormDataBeforeCreate(array $data): array

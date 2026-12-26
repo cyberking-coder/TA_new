@@ -8,6 +8,8 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditPdf extends EditRecord
 {
+    use \App\Filament\Concerns\RedirectsToList;
+
     protected static string $resource = PdfResource::class;
 
     protected function afterSave(): void

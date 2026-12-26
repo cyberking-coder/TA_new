@@ -7,5 +7,7 @@ use Filament\Resources\Pages\CreateRecord;
 
 class CreateNewsletter extends CreateRecord
 {
+    use \App\Filament\Concerns\RedirectsToList;
+
     protected static string $resource = NewsletterResource::class;
 }

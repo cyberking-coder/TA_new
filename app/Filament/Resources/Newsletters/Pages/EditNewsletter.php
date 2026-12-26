@@ -8,6 +8,8 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditNewsletter extends EditRecord
 {
+    use \App\Filament\Concerns\RedirectsToList;
+
     protected static string $resource = NewsletterResource::class;
 
     protected function getHeaderActions(): array

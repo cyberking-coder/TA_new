@@ -7,6 +7,8 @@ use Filament\Resources\Pages\CreateRecord;
 
 class CreatePdf extends CreateRecord
 {
+    use \App\Filament\Concerns\RedirectsToList;
+
     protected static string $resource = PdfResource::class;
 
     protected function afterCreate(): void

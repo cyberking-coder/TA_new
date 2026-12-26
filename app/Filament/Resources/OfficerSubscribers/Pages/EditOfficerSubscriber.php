@@ -8,6 +8,8 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditOfficerSubscriber extends EditRecord
 {
+    use \App\Filament\Concerns\RedirectsToList;
+
     protected static string $resource = OfficerSubscriberResource::class;
 
     protected function getHeaderActions(): array

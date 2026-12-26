@@ -8,6 +8,8 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditBook extends EditRecord
 {
+    use \App\Filament\Concerns\RedirectsToList;
+
     protected static string $resource = BookResource::class;
 
     protected function getHeaderActions(): array

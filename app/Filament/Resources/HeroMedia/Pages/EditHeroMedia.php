@@ -8,6 +8,8 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditHeroMedia extends EditRecord
 {
+    use \App\Filament\Concerns\RedirectsToList;
+
     protected static string $resource = HeroMediaResource::class;
 
     protected function getHeaderActions(): array

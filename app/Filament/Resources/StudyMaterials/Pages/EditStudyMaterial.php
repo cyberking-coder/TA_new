@@ -9,6 +9,8 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditStudyMaterial extends EditRecord
 {
+    use \App\Filament\Concerns\RedirectsToList;
+
     protected static string $resource = StudyMaterialResource::class;
 
     protected function getHeaderActions(): array

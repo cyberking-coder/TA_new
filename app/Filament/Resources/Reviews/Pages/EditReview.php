@@ -8,6 +8,8 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditReview extends EditRecord
 {
+    use \App\Filament\Concerns\RedirectsToList;
+
     protected static string $resource = ReviewResource::class;
 
     protected function getHeaderActions(): array
