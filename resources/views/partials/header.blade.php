@@ -78,8 +78,9 @@
                     </button>
                     <div class="dropdown mega mega-3" role="menu">
                         <div class="mega-col">
-                            <div class="mega-title"><a href="{{ url('/pages/officer-civilian-candidates') }}">For Civilian Candidates <span aria-hidden="true">→</span></a></div>
+                            <div class="mega-title">For Civilian Candidates</div>
                             <ul>
+                                <li><a href="{{ url('/pages/officer-civilian-candidates') }}">Civilian Candidates <x-new-badge :until="$pageNew('officer-civilian-candidates')" /></a></li>
                                 <li><a href="{{ url('/pages/officer-syllabus') }}">Syllabus &amp; Exam Pattern <x-new-badge :until="$pageNew('officer-syllabus')" /></a></li>
                                 <li><a href="{{ route('prep.previous') }}">Previous Solved Papers</a></li>
                                 <li><a href="{{ route('prep.practice') }}">Practice Papers</a></li>
