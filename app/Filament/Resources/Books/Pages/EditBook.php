@@ -14,7 +14,13 @@ class EditBook extends EditRecord
 
     protected function afterSave(): void
     {
+        \App\Support\BookEditionForm::save($this->record, $this->data);
         \App\Support\BookPdf::sync($this->record->fresh(), $this->data['_pdf_upload'] ?? null);
+    }
+
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        return $data + \App\Support\BookEditionForm::fill($this->record);
     }
 
     protected function mutateFormDataBeforeSave(array $data): array

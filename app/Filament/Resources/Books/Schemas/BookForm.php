@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Books\Schemas;
 
+use App\Support\BookEditionForm;
 use App\Support\BookPdf;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Html;
@@ -57,6 +59,39 @@ class BookForm
                         'max:'.(5 * 1024),
                     ])
                     ->helperText('JPG, PNG or WebP. Portrait orientation (approx 2:3) works best. Max 5 MB.'),
+                Section::make('Price & edition')
+                    ->description('What buyers pay at checkout and see on the book page.')
+                    ->columns(2)
+                    ->columnSpanFull()
+                    ->schema([
+                        TextInput::make('_price')
+                            ->label('Price')
+                            ->prefix('₹')
+                            ->required()
+                            ->regex('/^\d{1,7}(\.\d{1,2})?$/')
+                            ->validationMessages(['regex' => 'Enter the price in rupees, e.g. 1499 or 1499.50'])
+                            ->placeholder('1499')
+                            ->dehydrated(false)
+                            ->helperText('In rupees. Shipping is added at checkout as set for the site.'),
+                        TextInput::make('_edition_name')
+                            ->label('Edition')
+                            ->placeholder((string) now()->year)
+                            ->maxLength(60)
+                            ->dehydrated(false),
+                        Select::make('_stock_state')
+                            ->label('Stock')
+                            ->options(BookEditionForm::STOCK)
+                            ->default('in_stock')
+                            ->required()
+                            ->native(false)
+                            ->dehydrated(false),
+                        Textarea::make('_delivery_blurb')
+                            ->label('Delivery note (optional)')
+                            ->rows(2)
+                            ->maxLength(500)
+                            ->placeholder('e.g. Dispatched within 2–4 working days by India Post / courier.')
+                            ->dehydrated(false),
+                    ]),
                 Section::make('Book PDF')
                     ->description('Upload the book as a PDF (optional) and choose who can download it.')
                     ->columnSpanFull()

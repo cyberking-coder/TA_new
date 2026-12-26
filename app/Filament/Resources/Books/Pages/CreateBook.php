@@ -13,6 +13,7 @@ class CreateBook extends CreateRecord
 
     protected function afterCreate(): void
     {
+        \App\Support\BookEditionForm::save($this->record, $this->data);
         \App\Support\BookPdf::sync($this->record->fresh(), $this->data['_pdf_upload'] ?? null);
     }
 
