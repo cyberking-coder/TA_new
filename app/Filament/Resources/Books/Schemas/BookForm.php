@@ -105,7 +105,7 @@ class BookForm
                     ->columnSpanFull()
                     ->schema([
                         Html::make(fn ($record) => $record?->pdf
-                            ? new HtmlString('<p style="margin:0">Current file: <strong>'.e($record->pdf->title).'</strong> ('.e($record->pdf->sizeLabel()).'). Upload a new file below only to replace it.</p>')
+                            ? new HtmlString('<p style="margin:0">Current file: <strong>'.e($record->pdf->title).'</strong> ('.e($record->pdf->sizeLabel()).') &nbsp; <a href="'.e(route('admin.pdfs.view', $record->pdf->id)).'" target="_blank" rel="noopener" style="font-weight:600;color:#059669;text-decoration:underline">Open PDF ↗</a><br><span style="color:#666">'.e($record->pdf_access === BookPdf::ACCESS_PUBLIC ? 'Anyone can download it from the book page ("Read free sample").' : 'Buyers download it from Study Material after their order is paid. It is also listed under Study Material → View Study Material.').'</span><br>Upload a new file below only to replace it.</p>')
                             : new HtmlString('<p style="margin:0;color:#666">No PDF uploaded yet.</p>')),
                         FileUpload::make('_pdf_upload')
                             ->label(fn ($record) => $record?->pdf ? 'Replace PDF' : 'Upload PDF')

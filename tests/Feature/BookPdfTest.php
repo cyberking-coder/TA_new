@@ -26,6 +26,7 @@ class BookPdfTest extends TestCase
     public function test_buyers_only_pdf_goes_to_study_material_locked_to_the_edition(): void
     {
         Storage::fake('public');
+        Storage::fake('private');
         Storage::disk('public')->put('pdfs/book.pdf', '%PDF-1.4 test');
         $book = $this->book(BookPdf::ACCESS_BUYERS);
 
@@ -37,12 +38,16 @@ class BookPdfTest extends TestCase
         $this->assertSame(StudyMaterial::STATUS_PUBLISHED, $m->status);
         $this->assertSame($book->defaultEdition()->id, $m->book_edition_id);
         $this->get('/pdfs/'.$book->pdf_id)->assertForbidden();
+        // The paid book is not left in the web-reachable public folder.
+        Storage::disk('public')->assertMissing('pdfs/book.pdf');
+        Storage::disk('private')->assertExists('pdfs/book.pdf');
         $this->get('/books/tac-examination-book')->assertOk()->assertDontSee('Read free sample');
     }
 
     public function test_public_pdf_shows_free_sample_button_and_is_not_in_study_material(): void
     {
         Storage::fake('public');
+        Storage::fake('private');
         Storage::disk('public')->put('pdfs/book.pdf', '%PDF-1.4 test');
         $book = $this->book(BookPdf::ACCESS_BUYERS);
         BookPdf::sync($book, 'pdfs/book.pdf');
@@ -53,6 +58,8 @@ class BookPdfTest extends TestCase
 
         $book->refresh();
         $this->assertSame(Pdf::DISK_PUBLIC, $book->pdf->disk);
+        Storage::disk('public')->assertExists('pdfs/book.pdf');
+        Storage::disk('private')->assertMissing('pdfs/book.pdf');
         $this->assertSame(StudyMaterial::STATUS_DRAFT, StudyMaterial::where('slug', 'book-'.$book->id)->value('status'));
         $this->get('/books/tac-examination-book')->assertOk()->assertSee('Read free sample');
     }

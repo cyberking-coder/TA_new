@@ -22,6 +22,9 @@ class BookPdf
         $disk = $access === self::ACCESS_PUBLIC ? Pdf::DISK_PUBLIC : Pdf::DISK_PRIVATE;
 
         $pdf = $book->pdf;
+        if (filled($upload) && $pdf && $pdf->path !== $upload) {
+            self::deleteFile($pdf->path); // replaced: remove the old file
+        }
         if (filled($upload)) {
             $attrs = [
                 'title'          => $book->title.' (PDF)',
@@ -53,6 +56,15 @@ class BookPdf
             $material ? $material->update($data) : StudyMaterial::create(['slug' => 'book-'.$book->id] + $data);
         } elseif ($material) {
             $material->update(['status' => StudyMaterial::STATUS_DRAFT, 'published_at' => null]);
+        }
+    }
+
+    private static function deleteFile(string $path): void
+    {
+        foreach (['public', 'private'] as $d) {
+            if (Storage::disk($d)->exists($path)) {
+                Storage::disk($d)->delete($path);
+            }
         }
     }
 }

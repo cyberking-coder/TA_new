@@ -109,6 +109,10 @@ Route::post('/study/reset/{token}', [StudyController::class, 'resetSubmit'])
     ->middleware('throttle:buyer-reset')
     ->name('study.reset.submit');
 
+// Admin-only: open an uploaded PDF (private or public) to check it.
+Route::get('/'.config('app.admin_path').'/pdfs/{id}/view', \App\Http\Controllers\AdminPdfViewController::class)
+    ->whereNumber('id')->name('admin.pdfs.view');
+
 // Printable delivery labels for the admin Orders screen.
 Route::get('/'.config('app.admin_path').'/orders/labels', \App\Http\Controllers\OrderLabelsController::class)
     ->name('admin.orders.labels');

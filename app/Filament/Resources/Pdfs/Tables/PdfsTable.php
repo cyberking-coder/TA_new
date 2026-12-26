@@ -44,6 +44,12 @@ class PdfsTable
                 //
             ])
             ->recordActions([
+                \Filament\Actions\Action::make('open')
+                    ->label('Open')
+                    ->icon('heroicon-o-eye')
+                    ->color('info')
+                    ->url(fn ($record) => route('admin.pdfs.view', $record->id))
+                    ->openUrlInNewTab(),
                 EditAction::make(),
                 NewBadgeActions::mark(),
                 NewBadgeActions::unmark(),

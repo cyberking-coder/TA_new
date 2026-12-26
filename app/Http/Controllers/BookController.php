@@ -40,6 +40,20 @@ class BookController extends Controller
                 'body' => $r->body,
             ])->all();
 
+        // Rating summary over every approved review (not just the 6 shown).
+        $ratings = $book->reviews()->approved()->pluck('rating')->map(fn ($r) => (int) $r);
+        $ratingCount = $ratings->count();
+        $ratingAvg = $ratingCount ? round($ratings->avg(), 1) : null;
+        $ratingBars = [];
+        foreach ([5, 4, 3, 2, 1] as $star) {
+            $n = $ratings->filter(fn ($r) => $r === $star)->count();
+            $ratingBars[$star] = ['count' => $n, 'pct' => $ratingCount ? (int) round($n * 100 / $ratingCount) : 0];
+        }
+        $shippingInr = intdiv((int) $book->shipping_paise, 100);
+        $summary = \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(
+            preg_replace('/<\/p>.*$/s', '', (string) $book->description) // first paragraph only
+        )))), 260);
+
         $cover = $book->cover_path
             ? \Illuminate\Support\Facades\Storage::disk('public')->url($book->cover_path)
             : null;
@@ -51,29 +65,36 @@ class BookController extends Controller
             'description' => $book->description,
             'edition' => $edition?->edition_name ?? '',
             'price_inr' => $priceInr,
-            'shipping_inr' => intdiv((int) $book->shipping_paise, 100),
+            'shipping_inr' => $shippingInr,
             'cover_url' => $cover,
             'stock_state' => $edition?->stock_state ?? 'in_stock',
             'included' => [
-                'Printed copy shipped across India',
-                'Access to buyer-only study PDFs after entitlement',
-                'Previous-paper walkthroughs with keyed answers',
-                'Latest syllabus coverage and model answers',
+                ['icon' => 'book', 'title' => 'Printed book', 'body' => 'Delivered to your door anywhere in India.'],
+                ['icon' => 'file', 'title' => 'Study PDFs', 'body' => 'Buyer-only study material, unlocked after your order.'],
+                ['icon' => 'check', 'title' => 'Solved previous papers', 'body' => 'Worked answers you can check yourself against.'],
+                ['icon' => 'target', 'title' => 'Latest syllabus', 'body' => 'Every topic of the current written exam, with model answers.'],
             ],
             'why' => [
-                ['title' => 'Written for serving candidates', 'body' => 'Explanations calibrated to the exam, not generic competitive prep.'],
-                ['title' => 'Keyed to the official syllabus', 'body' => 'Each section maps to the Territorial Army Commission paper structure.'],
-                ['title' => 'Verified by moderators', 'body' => 'Errata tracked across editions and fixed before reprint.'],
+                ['title' => 'Written for TA candidates', 'body' => 'Explanations pitched at the TA exam, not generic competitive-exam prep.'],
+                ['title' => 'Follows the official syllabus', 'body' => 'Each section maps to the Territorial Army written paper.'],
+                ['title' => 'Checked every edition', 'body' => 'Mistakes reported by readers are fixed before each reprint.'],
             ],
-            'delivery_blurb' => $edition?->delivery_blurb ?? 'Delivery and study-access details land on the final purchase confirmation.',
+            'delivery_blurb' => $edition?->delivery_blurb ?: 'Dispatched within 2–4 working days. You get the tracking details by SMS/e-mail, and study PDFs unlock as soon as your payment is confirmed.',
             'specs' => [
-                'Edition' => $edition?->edition_name ?? '—',
-                'Format' => 'Paperback, print quality mono interior',
+                'Edition' => $edition?->edition_name ?: '—',
+                'Author' => $book->author ?: 'Publisher',
+                'Format' => 'Paperback',
                 'Language' => 'English',
-                'Shipping' => 'All-India dispatch 2–4 working days',
-                'Study access' => 'Unlocks buyer-only PDFs after entitlement',
+                'Delivery' => 'All India · 2–4 working days',
+                'Shipping' => $shippingInr > 0 ? '₹'.number_format($shippingInr).' per order' : 'Free',
+                'Study PDFs' => 'Included for buyers',
             ],
             'sample_reviews' => $reviews,
+            'rating_avg' => $ratingAvg,
+            'rating_count' => $ratingCount,
+            'rating_bars' => $ratingBars,
+            'total_inr' => $priceInr + $shippingInr,
+            'summary' => $summary,
             'sample_pdf_url' => $book->pdf && $book->pdf_access === \App\Support\BookPdf::ACCESS_PUBLIC && ! $book->pdf->isPrivate()
                 ? route('pdfs.public', $book->pdf->id) : null,
             'sample_pdf_size' => $book->pdf?->sizeLabel(),
@@ -85,7 +106,12 @@ class BookController extends Controller
             'description' => $book->title.' — Edition '.$viewBook['edition'].'. Visible INR price, delivery, study-access terms and moderated reviews.',
             'canonical' => url()->current(),
             'book' => $viewBook,
-            'jsonLd' => self::productJsonLd($book->title, $viewBook['edition'], $priceInr, url()->current()),
+            'jsonLd' => self::productJsonLd($book->title, $viewBook['edition'], $priceInr, url()->current())
+                + ($ratingCount ? ['aggregateRating' => [
+                    '@type' => 'AggregateRating',
+                    'ratingValue' => (string) $ratingAvg,
+                    'reviewCount' => $ratingCount,
+                ]] : []),
         ]);
     }
 

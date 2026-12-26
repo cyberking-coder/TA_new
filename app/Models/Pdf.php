@@ -61,6 +61,40 @@ class Pdf extends Model
                 // Any filesystem or disk issue must not block the save.
             }
         });
+
+        // Keep the file where its setting says: private files must not sit in
+        // the web-reachable public storage folder.
+        static::saved(function (Pdf $p) {
+            if ($p->wasRecentlyCreated || $p->wasChanged(['disk', 'path'])) {
+                $p->moveFileToItsDisk();
+            }
+        });
+    }
+
+    public function moveFileToItsDisk(): void
+    {
+        if (! $this->path) {
+            return;
+        }
+        $target = $this->disk === self::DISK_PRIVATE ? 'private' : 'public';
+        $source = $target === 'private' ? 'public' : 'private';
+        try {
+            $from = Storage::disk($source);
+            $to = Storage::disk($target);
+            if (! $from->exists($this->path) || $to->exists($this->path)) {
+                return;
+            }
+            $stream = $from->readStream($this->path);
+            $to->writeStream($this->path, $stream);
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+            if ($to->exists($this->path)) {
+                $from->delete($this->path);
+            }
+        } catch (\Throwable $e) {
+            report($e); // never block the admin save; the file stays readable where it is
+        }
     }
 
     public function sizeLabel(): string
