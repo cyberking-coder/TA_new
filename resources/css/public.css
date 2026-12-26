@@ -2424,3 +2424,5 @@ header.site-header{background:var(--army) !important;border-top:3px solid var(--
 /* Pages added in the admin under a parent page: listed under the parent's menu link. */
 .mega li.nav-child a,.dropdown li.nav-child a{padding-left:22px;font-size:.95em;opacity:.92}
 .mega li.nav-child a,.dropdown li.nav-child a{border-left:2px solid rgba(154,123,34,.45);margin-left:10px}
+.mega li.nav-child-1 a,.dropdown li.nav-child-1 a{margin-left:22px}
+.mega li.nav-child-2 a,.dropdown li.nav-child-2 a,.mega li.nav-child-3 a,.dropdown li.nav-child-3 a{margin-left:34px}

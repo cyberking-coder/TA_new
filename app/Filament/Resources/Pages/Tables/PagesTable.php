@@ -21,12 +21,13 @@ class PagesTable
                     ->label('Title')
                     ->weight('medium')
                     ->wrap()
-                    ->searchable()
+                    ->searchable(['title', 'slug'])
                     ->sortable()
-                    ->description(fn (Page $p) => $p->isNew() ? 'NEW' : null),
+                    ->description(fn (Page $p) => '/pages/'.$p->slug.($p->isNew() ? '  ·  NEW' : '')),
                 TextColumn::make('parent.title')
                     ->label('Parent page')
                     ->wrap()
+                    ->description(fn (Page $p) => $p->parent ? '/pages/'.$p->parent->slug : null)
                     ->placeholder('—'),
                 TextColumn::make('menu_label')
                     ->label('Menu name')

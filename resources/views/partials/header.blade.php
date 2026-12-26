@@ -26,20 +26,11 @@
     // NEW badge: on when ticked in Site Settings → Menu NEW Badges, or when the
     // linked page is marked NEW.
     // Pages added in the admin with a parent show up right under that parent's menu link.
-    $childPages = \Illuminate\Support\Facades\Cache::remember('nav.child_pages.v2', 300, fn () =>
-        \App\Models\Page::query()->published()->whereNotNull('parent_id')->with('parent:id,slug')
-            ->orderBy('title')->get(['id', 'slug', 'title', 'menu_label', 'parent_id', 'new_until'])
-            // Built-in pages already have their own fixed menu spot; never repeat them.
-            ->reject(fn ($p) => \App\Support\DesignedPage::exists($p->slug) || $p->parent?->slug === $p->slug)
-            ->groupBy(fn ($p) => $p->parent?->slug)->map(fn ($g) => $g->map(fn ($p) => [
-                'slug' => $p->slug, 'label' => $p->menu_label ?: $p->title,
-                'new' => $p->new_until && $p->new_until->isFuture(),
-            ])->all())->all()
-    );
+    $childPages = \App\Support\NavChildren::map();
     $kids = function (string $parentSlug) use ($childPages) {
         $out = '';
         foreach ($childPages[$parentSlug] ?? [] as $c) {
-            $out .= '<li class="nav-child"><a href="'.e(url('/pages/'.$c['slug'])).'">'.e($c['label'])
+            $out .= '<li class="nav-child'.($c['depth'] ? ' nav-child-'.min($c['depth'], 3) : '').'"><a href="'.e(url('/pages/'.$c['slug'])).'">'.e($c['label'])
                 .($c['new'] ? ' <span class="nav-new" aria-label="New"><i>N</i><i>E</i><i>W</i></span>' : '').'</a></li>';
         }
         return $out;

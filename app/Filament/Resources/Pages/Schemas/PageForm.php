@@ -52,6 +52,7 @@ class PageForm
                             ->searchable()
                             ->preload()
                             ->placeholder('None')
+                            ->getOptionLabelFromRecordUsing(fn (\App\Models\Page $p) => $p->title.'  —  /pages/'.$p->slug)
                             ->rule(fn ($record) => function (string $attribute, $value, \Closure $fail) use ($record) {
                                 // No page may sit under itself or under one of its own sub-pages.
                                 for ($p = \App\Models\Page::find($value), $i = 0; $record && $p && $i < 10; $p = $p->parent, $i++) {
