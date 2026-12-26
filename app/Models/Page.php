@@ -19,7 +19,7 @@ class Page extends Model
     protected static function booted(): void
     {
         $flush = function () {
-            foreach (['nav.child_pages', 'nav.pages.new_until'] as $key) {
+            foreach (['nav.child_pages.v2', 'nav.pages.new_until'] as $key) {
                 \Illuminate\Support\Facades\Cache::forget($key);
             }
         };

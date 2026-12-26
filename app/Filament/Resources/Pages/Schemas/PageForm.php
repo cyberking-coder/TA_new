@@ -48,10 +48,19 @@ class PageForm
                             ->placeholder('Same as title'),
                         Select::make('parent_id')
                             ->label('Parent page')
-                            ->relationship('parent', 'title')
+                            ->relationship('parent', 'title', fn ($query, $record) => $record ? $query->whereKeyNot($record->getKey()) : $query)
                             ->searchable()
                             ->preload()
                             ->placeholder('None')
+                            ->rule(fn ($record) => function (string $attribute, $value, \Closure $fail) use ($record) {
+                                // No page may sit under itself or under one of its own sub-pages.
+                                for ($p = \App\Models\Page::find($value), $i = 0; $record && $p && $i < 10; $p = $p->parent, $i++) {
+                                    if ($p->is($record)) {
+                                        $fail('A page cannot be placed under itself.');
+                                        return;
+                                    }
+                                }
+                            })
                             ->helperText('The page appears in the website menu right under this page. Leave empty = not in the menu (link to it yourself).'),
                         Select::make('status')
                             ->label('Status')
