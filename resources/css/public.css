@@ -2435,3 +2435,4 @@ header.site-header{background:var(--army) !important;border-top:3px solid var(--
 /* Secondary outline button (e.g. "Read free sample (PDF)" on the book page). */
 .button.button-ghost{background:transparent;color:var(--ink);border:1px solid currentColor;box-shadow:none}
 .button.button-ghost:hover{background:rgba(75,83,32,.08);text-decoration:none}
+.review-card select:disabled{opacity:.55;cursor:not-allowed}

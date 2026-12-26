@@ -60,26 +60,96 @@
                         <input required type="text" name="author_name" value="{{ old('author_name') }}" maxlength="120" autocomplete="name" placeholder="How to credit the review">
                     </label>
 
-                    <div class="review-place">
-                        <label class="review-field">
-                            <span class="review-label">City</span>
-                            <input required type="text" name="city" value="{{ old('city') }}" maxlength="80" autocomplete="address-level2" placeholder="e.g. Pune">
-                        </label>
-                        <label class="review-field">
-                            <span class="review-label">District</span>
-                            <input required type="text" name="district" value="{{ old('district') }}" maxlength="80" placeholder="e.g. Pune">
-                        </label>
+                    @php
+                        $oldState = old('state');
+                        $oldDistrict = old('district');
+                        $oldCity = old('city');
+                        $districtOptions = \App\Support\IndiaLocations::districts($oldState);
+                        $cityOptions = \App\Support\IndiaLocations::cities($oldState, $oldDistrict);
+                        $other = \App\Support\IndiaLocations::OTHER;
+                    @endphp
+                    <div class="review-place" data-place data-src="{{ route('data.india-locations') }}">
                         <label class="review-field">
                             <span class="review-label">State</span>
-                            <select required name="state" autocomplete="address-level1">
-                                <option value="" disabled {{ old('state') ? '' : 'selected' }}>Choose state</option>
+                            <select required name="state" data-place-state autocomplete="address-level1">
+                                <option value="" disabled {{ $oldState ? '' : 'selected' }}>Choose state</option>
                                 @foreach ($states as $st)
-                                    <option value="{{ $st }}" @selected(old('state') === $st)>{{ $st }}</option>
+                                    <option value="{{ $st }}" @selected($oldState === $st)>{{ $st }}</option>
                                 @endforeach
                             </select>
                         </label>
+                        <label class="review-field">
+                            <span class="review-label">District</span>
+                            <select required name="district" data-place-district {{ $districtOptions ? '' : 'disabled' }}>
+                                <option value="" disabled {{ $oldDistrict ? '' : 'selected' }}>{{ $districtOptions ? 'Choose district' : 'Choose state first' }}</option>
+                                @foreach ($districtOptions as $d)
+                                    <option value="{{ $d }}" @selected($oldDistrict === $d)>{{ $d }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <label class="review-field">
+                            <span class="review-label">City / Town</span>
+                            <select required name="city" data-place-city {{ $cityOptions ? '' : 'disabled' }}>
+                                <option value="" disabled {{ $oldCity ? '' : 'selected' }}>{{ $cityOptions ? 'Choose city / town' : 'Choose district first' }}</option>
+                                @foreach ($cityOptions as $c)
+                                    <option value="{{ $c }}" @selected($oldCity === $c)>{{ $c }}</option>
+                                @endforeach
+                                @if ($cityOptions)
+                                    <option value="{{ $other }}" @selected($oldCity === $other)>Other (type it)</option>
+                                @endif
+                            </select>
+                        </label>
                     </div>
-                    <p class="review-help" style="margin-top:-10px">Shown with your review, e.g. "Pune, Maharashtra".</p>
+                    <label class="review-field" data-place-other-wrap {{ $oldCity === $other ? '' : 'hidden' }}>
+                        <span class="review-label">Type your city / town</span>
+                        <input type="text" name="city_other" data-place-other value="{{ old('city_other') }}" maxlength="80" placeholder="e.g. Hansi" {{ $oldCity === $other ? 'required' : '' }}>
+                    </label>
+                    <p class="review-help" style="margin-top:-10px">Shown with your review, e.g. "Pune, Maharashtra". <small style="opacity:.7">Town list: GeoNames (CC BY 4.0), India Post.</small></p>
+                    <script>
+                    (function () {
+                      var box = document.querySelector('[data-place]');
+                      if (!box) return;
+                      var st = box.querySelector('[data-place-state]'),
+                          di = box.querySelector('[data-place-district]'),
+                          ci = box.querySelector('[data-place-city]'),
+                          wrap = document.querySelector('[data-place-other-wrap]'),
+                          other = document.querySelector('[data-place-other]'),
+                          OTHER = @json($other), data = null;
+                      function fill(sel, items, placeholder, withOther) {
+                        sel.innerHTML = '';
+                        var first = new Option(items.length ? placeholder : (sel === di ? 'Choose state first' : 'Choose district first'), '');
+                        first.disabled = true; first.selected = true; sel.add(first);
+                        items.forEach(function (v) { sel.add(new Option(v, v)); });
+                        if (withOther && items.length) sel.add(new Option("Other (type it)", OTHER));
+                        sel.disabled = !items.length;
+                      }
+                      function toggleOther() {
+                        var on = ci.value === OTHER;
+                        wrap.hidden = !on; other.required = on;
+                        if (on) other.focus();
+                      }
+                      function load(cb) {
+                        if (data) return cb();
+                        fetch(box.dataset.src, { credentials: 'same-origin' })
+                          .then(function (r) { return r.json(); })
+                          .then(function (j) { data = j; cb(); })
+                          .catch(function () {});
+                      }
+                      st.addEventListener('change', function () {
+                        load(function () {
+                          fill(di, Object.keys(data[st.value] || {}), 'Choose district', false);
+                          fill(ci, [], '', true); toggleOther();
+                        });
+                      });
+                      di.addEventListener('change', function () {
+                        load(function () {
+                          fill(ci, (data[st.value] || {})[di.value] || [], 'Choose city / town', true); toggleOther();
+                        });
+                      });
+                      ci.addEventListener('change', toggleOther);
+                      load(function () {});
+                    })();
+                    </script>
 
                     <fieldset class="review-rating">
                         <legend class="review-label">Rating</legend>

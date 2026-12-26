@@ -70,6 +70,50 @@ class ReviewSubmissionTest extends TestCase
         $this->assertSame(0, Review::count());
     }
 
+    private function postPlace(array $place): \Illuminate\Testing\TestResponse
+    {
+        $this->get('/books/tac-examination-book/review');
+
+        return $this->post('/books/tac-examination-book/review', $place + [
+            'author_name' => 'Place Test',
+            'rating' => 4,
+            'body' => 'Useful book for preparation with good practice sets.',
+            'challenge_answer' => session('review_challenge_answer'),
+            'website' => '',
+        ]);
+    }
+
+    public function test_district_must_belong_to_state_and_city_to_district(): void
+    {
+        // Pune is a Maharashtra district, not a Haryana one.
+        $this->postPlace(['state' => 'Haryana', 'district' => 'Pune', 'city' => 'Pune'])
+            ->assertSessionHasErrors(['district', 'city']);
+        // Hansi is in Hisar district, not Rohtak.
+        $this->postPlace(['state' => 'Haryana', 'district' => 'Rohtak', 'city' => 'Hansi'])
+            ->assertSessionHasErrors(['city'])->assertSessionDoesntHaveErrors(['district']);
+
+        $this->assertSame(0, Review::count());
+    }
+
+    public function test_listed_town_and_typed_other_town_are_saved(): void
+    {
+        $this->postPlace(['state' => 'Haryana', 'district' => 'Hisar', 'city' => 'Hansi'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Hansi, Hisar, Haryana', Review::latest('id')->first()->locationLabel());
+
+        $this->postPlace(['state' => 'Haryana', 'district' => 'Hisar', 'city' => \App\Support\IndiaLocations::OTHER])
+            ->assertSessionHasErrors(['city_other']);
+    }
+
+    public function test_locations_data_endpoint_lists_districts_and_towns(): void
+    {
+        $res = $this->get('/data/india-locations.json')->assertOk();
+        $json = json_decode(file_get_contents($res->baseResponse->getFile()->getPathname()), true);
+        $this->assertCount(36, $json);
+        $this->assertContains('Hansi', $json['Haryana']['Hisar']);
+        $this->assertContains('Pune', $json['Maharashtra']['Pune']);
+    }
+
     public function test_approved_review_shows_city_district_and_state(): void
     {
         Review::create([

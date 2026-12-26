@@ -39,6 +39,11 @@ Route::get('/preparation/practice-papers', [PreparationController::class, 'pract
 Route::get('/books/{slug}', [BookController::class, 'show'])->name('books.show');
 
 // Public review submission + moderation thanks page.
+// State -> district -> town list for the review form's dropdowns (cached by browsers for a week).
+Route::get('/data/india-locations.json', fn () => response()->file(\App\Support\IndiaLocations::path(), [
+    'Content-Type' => 'application/json',
+    'Cache-Control' => 'public, max-age=604800',
+]))->name('data.india-locations');
 Route::get('/books/{slug}/review', [ReviewController::class, 'form'])->name('reviews.form');
 Route::post('/books/{slug}/review', [ReviewController::class, 'submit'])
     ->middleware('throttle:10,60')

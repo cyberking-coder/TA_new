@@ -19,11 +19,25 @@ class ReviewForm
                     ->required(),
                 TextInput::make('author_name')
                     ->required(),
-                TextInput::make('city')->label('City')->maxLength(80),
-                TextInput::make('district')->label('District')->maxLength(80),
                 Select::make('state')->label('State')
                     ->options(array_combine(\App\Models\Review::STATES, \App\Models\Review::STATES))
-                    ->searchable(),
+                    ->searchable()
+                    ->live()
+                    ->afterStateUpdated(fn ($set) => $set('district', null)),
+                Select::make('district')->label('District')
+                    ->options(function ($get, $state) {
+                        $list = \App\Support\IndiaLocations::districts($get('state'));
+                        if (filled($state) && ! in_array($state, $list, true)) {
+                            $list[] = $state; // keep an older value visible
+                        }
+
+                        return array_combine($list, $list) ?: [];
+                    })
+                    ->searchable()
+                    ->live(),
+                // Free text here so staff can fix any town, listed or not.
+                TextInput::make('city')->label('City / Town')->maxLength(80)
+                    ->datalist(fn ($get) => \App\Support\IndiaLocations::cities($get('state'), $get('district'))),
                 TextInput::make('rating')
                     ->required()
                     ->numeric(),
