@@ -3,44 +3,61 @@
 namespace App\Http\Controllers;
 
 use App\Models\Page;
+use App\Support\DesignedPage;
+use App\Support\VisualPage;
+use Illuminate\Support\Str;
 
 class PagesController extends Controller
 {
     public function show(string $slug)
     {
-        $hasCustom = \App\Support\DesignedPage::exists($slug);
-
         $page = Page::query()->published()->where('slug', $slug)->first();
 
         // Bespoke blades carry their own content, so they render even when
         // no DB row has been seeded for the slug yet.
-        if (!$page && $hasCustom) {
-            $page = new Page([
-                'slug'  => $slug,
-                'title' => \Illuminate\Support\Str::title(str_replace('-', ' ', $slug)),
-                'body'  => '',
-            ]);
+        if (! $page && DesignedPage::exists($slug)) {
+            $page = self::stub($slug);
         }
         abort_unless($page, 404);
 
-        // Once an admin edits the page, their saved content wins over the template.
-        $template = $hasCustom && (!$page->exists || \App\Support\DesignedPage::usesDesign($page))
-            ? "pages.custom.$slug"
-            : 'pages.show';
+        return response(self::renderHtml($page));
+    }
 
-        return view($template, [
+    public static function stub(string $slug): Page
+    {
+        return new Page([
+            'slug'  => $slug,
+            'title' => Str::title(str_replace('-', ' ', $slug)),
+            'body'  => '',
+        ]);
+    }
+
+    // Full HTML of a page as visitors see it. $forEditor marks the editable area.
+    public static function renderHtml(Page $page, bool $forEditor = false): string
+    {
+        $slug = $page->slug;
+        $designed = DesignedPage::exists($slug) && (! $page->exists || DesignedPage::usesDesign($page));
+        $template = $designed ? "pages.custom.$slug" : 'pages.show';
+
+        $html = view($template, [
             'title' => ($page->seo_title ?: $page->title).' — Territorial Army exam guide',
-            'description' => $page->seo_description ?: \Str::limit(strip_tags($page->body ?? ''), 160),
-            'canonical' => url()->current(),
+            'description' => $page->seo_description ?: Str::limit(strip_tags($page->body ?? ''), 160),
+            'canonical' => url('/pages/'.$slug),
             'page' => $page,
             'jsonLd' => [
                 '@context' => 'https://schema.org',
                 '@type' => 'BreadcrumbList',
                 'itemListElement' => [
                     ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => url('/')],
-                    ['@type' => 'ListItem', 'position' => 2, 'name' => $page->title, 'item' => url()->current()],
+                    ['@type' => 'ListItem', 'position' => 2, 'name' => $page->title, 'item' => url('/pages/'.$slug)],
                 ],
             ],
-        ]);
+        ])->render();
+
+        if ($designed && VisualPage::canEdit($slug)) {
+            $html = VisualPage::apply($html, $page->designed_html, $forEditor);
+        }
+
+        return $html;
     }
 }

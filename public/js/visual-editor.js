@@ -1,0 +1,198 @@
+/* On-page editor for designed pages. Click any text to change it; hover a box to copy/remove/move it. */
+(function () {
+  'use strict';
+  var C = window.VE_CONFIG || {};
+  var region = document.querySelector('[data-ve-region]');
+  if (!region) return;
+
+  var SKIP = /^(SCRIPT|STYLE|SVG|BUTTON|IFRAME|IMG|INPUT|SELECT|TEXTAREA|NOSCRIPT)$/;
+  var dirty = false;
+
+  function inKeep(el) { return !!el.closest('[data-ve-keep]'); }
+  function hasOwnText(el) {
+    for (var i = 0; i < el.childNodes.length; i++) {
+      var n = el.childNodes[i];
+      if (n.nodeType === 3 && n.textContent.trim() !== '') return true;
+    }
+    return false;
+  }
+  function makeEditable(root) {
+    root.querySelectorAll('*').forEach(function (el) {
+      if (SKIP.test(el.tagName) || el.closest('svg') || inKeep(el)) return;
+      if (!hasOwnText(el)) return;
+      var p = el.parentElement;
+      while (p && p !== region) { if (p.hasAttribute('data-ve-edit')) return; p = p.parentElement; }
+      el.setAttribute('data-ve-edit', '');
+      el.setAttribute('contenteditable', 'true');
+      el.setAttribute('spellcheck', 'true');
+    });
+  }
+  makeEditable(region);
+
+  region.addEventListener('input', function () { setDirty(true); });
+  region.addEventListener('click', function (e) {
+    var a = e.target.closest('a');
+    if (a && region.contains(a)) { e.preventDefault(); }
+    updateLinkBtn();
+  }, true);
+  region.addEventListener('keydown', function (e) {
+    // Enter inside a heading/label would split the design; use Shift+Enter for a line break.
+    if (e.key === 'Enter' && !e.shiftKey && e.target.closest('[data-ve-edit]')) {
+      var t = e.target.closest('[data-ve-edit]').tagName;
+      if (t !== 'LI' && t !== 'P' && t !== 'DD' && t !== 'TD') { e.preventDefault(); }
+    }
+  });
+  // Paste as plain text so outside formatting doesn't break the design.
+  region.addEventListener('paste', function (e) {
+    if (!e.target.closest('[data-ve-edit]')) return;
+    e.preventDefault();
+    var text = (e.clipboardData || window.clipboardData).getData('text/plain');
+    document.execCommand('insertText', false, text);
+  });
+
+  /* ---------- bottom toolbar ---------- */
+  var bar = document.createElement('div');
+  bar.className = 've-bar';
+  bar.innerHTML =
+    '<div class="ve-left"><strong>Editing: ' + esc(C.title || 'page') + '</strong>' +
+    '<span class="ve-hint">Click any text to change it. Hover a box to copy, move or remove it.</span></div>' +
+    '<div class="ve-tools">' +
+      '<button type="button" data-cmd="bold" title="Bold"><b>B</b></button>' +
+      '<span class="ve-colors" title="Text colour">' +
+        ['#c0261b', '#3f6b1f', '#1d4f9c', '#c85a00', '#7a1f2b', '#9a7b22'].map(function (c) {
+          return '<button type="button" class="ve-swatch" data-color="' + c + '" style="background:' + c + '"></button>';
+        }).join('') +
+        '<button type="button" data-cmd="removeFormat" title="Remove colour / bold">A&#824;</button>' +
+      '</span>' +
+      '<button type="button" data-act="link" disabled title="Click a link first">Change link</button>' +
+      '<button type="button" data-cmd="undo" title="Undo">↶ Undo</button>' +
+    '</div>' +
+    '<div class="ve-right">' +
+      '<span class="ve-status" aria-live="polite"></span>' +
+      (C.edited ? '<button type="button" data-act="reset" class="ve-ghost">Restore original</button>' : '') +
+      '<a class="ve-ghost" href="' + attr(C.backUrl) + '">Close</a>' +
+      '<button type="button" data-act="save" class="ve-save">Save changes</button>' +
+    '</div>';
+  document.body.appendChild(bar);
+  document.body.classList.add('ve-on');
+
+  var statusEl = bar.querySelector('.ve-status');
+  var linkBtn = bar.querySelector('[data-act="link"]');
+  var lastLink = null;
+
+  bar.addEventListener('mousedown', function (e) { if (e.target.closest('button')) e.preventDefault(); });
+  bar.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.cmd) { document.execCommand('styleWithCSS', false, true); document.execCommand(b.dataset.cmd, false, null); setDirty(true); }
+    if (b.dataset.color) { document.execCommand('styleWithCSS', false, true); document.execCommand('foreColor', false, b.dataset.color); setDirty(true); }
+    if (b.dataset.act === 'save') save();
+    if (b.dataset.act === 'reset') reset();
+    if (b.dataset.act === 'link' && lastLink) {
+      var url = window.prompt('Link address (e.g. /pages/ssb-centres or https://…)', lastLink.getAttribute('href') || '');
+      if (url !== null) { lastLink.setAttribute('href', url.trim()); setDirty(true); }
+    }
+  });
+
+  function updateLinkBtn() {
+    var sel = window.getSelection();
+    var node = sel && sel.anchorNode ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement) : null;
+    lastLink = node && region.contains(node) ? node.closest('a') : null;
+    linkBtn.disabled = !lastLink;
+  }
+  document.addEventListener('selectionchange', updateLinkBtn);
+
+  /* ---------- box controls ---------- */
+  function isItem(el) {
+    if (!el || el === region || !region.contains(el) || inKeep(el)) return false;
+    var t = el.tagName;
+    if (t === 'ARTICLE' || t === 'LI' || t === 'TR' || (t === 'DIV' && el.parentElement && el.parentElement.tagName === 'DL')) return true;
+    if (t === 'DIV' && el.className) {
+      var same = 0, sibs = el.parentElement ? el.parentElement.children : [];
+      for (var i = 0; i < sibs.length; i++) if (sibs[i].tagName === 'DIV' && sibs[i].className === el.className) same++;
+      return same >= 2;
+    }
+    return false;
+  }
+  var box = document.createElement('div');
+  box.className = 've-box';
+  box.innerHTML = '<button type="button" data-b="up" title="Move up">↑</button><button type="button" data-b="down" title="Move down">↓</button>' +
+                  '<button type="button" data-b="copy">+ Copy</button><button type="button" data-b="del" class="ve-del">✕ Remove</button>';
+  document.body.appendChild(box);
+  var current = null;
+
+  region.addEventListener('mouseover', function (e) {
+    var el = e.target;
+    while (el && el !== region && !isItem(el)) el = el.parentElement;
+    if (el && el !== region) show(el);
+  });
+  function show(el) {
+    if (current) current.classList.remove('ve-item-hover');
+    current = el;
+    el.classList.add('ve-item-hover');
+    var r = el.getBoundingClientRect();
+    box.style.display = 'flex';
+    box.style.top = (window.scrollY + r.top - 30) + 'px';
+    box.style.left = (window.scrollX + Math.max(4, r.right - box.offsetWidth)) + 'px';
+  }
+  box.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b || !current) return;
+    var el = current;
+    if (b.dataset.b === 'copy') {
+      var c = el.cloneNode(true);
+      c.classList.remove('ve-item-hover');
+      el.parentNode.insertBefore(c, el.nextSibling);
+      show(c);
+    } else if (b.dataset.b === 'del') {
+      if (!window.confirm('Remove this box?')) return;
+      el.parentNode.removeChild(el);
+      box.style.display = 'none'; current = null;
+    } else if (b.dataset.b === 'up' && el.previousElementSibling) {
+      el.parentNode.insertBefore(el, el.previousElementSibling); show(el);
+    } else if (b.dataset.b === 'down' && el.nextElementSibling) {
+      el.parentNode.insertBefore(el.nextElementSibling, el); show(el);
+    }
+    setDirty(true);
+  });
+
+  /* ---------- save / reset ---------- */
+  function cleanHtml() {
+    var copy = region.cloneNode(true);
+    copy.querySelectorAll('script').forEach(function (s) { s.remove(); });
+    copy.querySelectorAll('[data-ve-edit]').forEach(function (el) {
+      el.removeAttribute('data-ve-edit'); el.removeAttribute('contenteditable'); el.removeAttribute('spellcheck');
+    });
+    copy.querySelectorAll('.is-revealed').forEach(function (el) { el.classList.remove('is-revealed'); });
+    copy.querySelectorAll('.ve-item-hover').forEach(function (el) { el.classList.remove('ve-item-hover'); if (!el.className) el.removeAttribute('class'); });
+    return copy.innerHTML;
+  }
+  function post(url, body) {
+    return fetch(url, {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': C.csrf },
+      body: JSON.stringify(body || {})
+    }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  function save() {
+    status('Saving…');
+    post(C.saveUrl, { html: cleanHtml() }).then(function () {
+      setDirty(false); status('Saved ✓ — live on the website');
+    }).catch(function (e) { status('Could not save (' + e.message + '). Please try again.', true); });
+  }
+  function reset() {
+    if (!window.confirm('Throw away all on-page edits and go back to the original page?')) return;
+    post(C.resetUrl).then(function () { dirty = false; location.reload(); })
+      .catch(function (e) { status('Could not restore (' + e.message + ').', true); });
+  }
+  function setDirty(v) { dirty = v; if (v) status('Unsaved changes'); }
+  function status(t, err) { statusEl.textContent = t; statusEl.classList.toggle('ve-err', !!err); }
+  window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+  });
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function attr(s) { return esc(s || '#'); }
+})();

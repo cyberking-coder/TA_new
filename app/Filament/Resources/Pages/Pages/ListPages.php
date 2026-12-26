@@ -13,11 +13,12 @@ class ListPages extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make(),
+            CreateAction::make()->label('Add page'),
         ];
     }
+
     public function getSubheading(): ?string
     {
-        return 'Every editable info page on the public site — Contact Us, About, Policies, Join as Jawan, SSB pages and so on. Edit title, SEO meta and body here.';
+        return 'Click Edit to change a page. View opens it on the website.';
     }
 }

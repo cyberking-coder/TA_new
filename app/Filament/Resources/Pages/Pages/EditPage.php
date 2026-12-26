@@ -3,7 +3,11 @@
 namespace App\Filament\Resources\Pages\Pages;
 
 use App\Filament\Resources\Pages\PageResource;
+use App\Filament\Resources\Pages\Schemas\PageForm;
+use App\Filament\Support\NewBadgeActions;
+use App\Support\ContactPage;
 use App\Support\DesignedPage;
+use App\Support\VisualPage;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
@@ -15,27 +19,39 @@ class EditPage extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('edit_on_page')
+                ->label('Edit page content')
+                ->icon('heroicon-o-pencil-square')
+                ->color('primary')
+                ->visible(fn () => PageForm::usesOnPageEditor($this->record))
+                ->url(fn () => route('admin.pages.visual', $this->record->id)),
             Action::make('view_live')
-                ->label('View on site')
-                ->icon('heroicon-o-arrow-top-right-on-square')
+                ->label('View')
+                ->icon('heroicon-o-eye')
                 ->color('gray')
                 ->url(fn () => url('/pages/'.$this->record->slug))
                 ->openUrlInNewTab(),
-            DeleteAction::make(),
+            Action::make('restore_design')
+                ->label('Use designed page again')
+                ->icon('heroicon-o-arrow-uturn-left')
+                ->color('gray')
+                ->visible(fn () => VisualPage::canEdit($this->record->slug) && ! DesignedPage::usesDesign($this->record))
+                ->requiresConfirmation()
+                ->modalDescription('The website will show the designed version of this page again (the text in the content box is kept but not shown).')
+                ->action(function () {
+                    $this->record->update(['content_source' => 'designed']);
+                    $this->redirect(PageResource::getUrl('edit', ['record' => $this->record]));
+                }),
+            NewBadgeActions::mark(),
+            NewBadgeActions::unmark(),
+            DeleteAction::make()->visible(fn () => ! DesignedPage::exists($this->record->slug)),
         ];
     }
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        $designed = DesignedPage::editable($this->record->slug) && DesignedPage::usesDesign($this->record);
-        $data['use_designed_layout'] = $designed;
         if ($this->record->slug === 'contact-us') {
-            $data['contact'] = \App\Support\ContactPage::toForm();
-        }
-
-        // Show the admin what visitors actually see, so edits start from the live text.
-        if ($designed && ($html = DesignedPage::extract($this->record))) {
-            $data['body'] = $html;
+            $data['contact'] = ContactPage::toForm();
         }
 
         return $data;
@@ -43,24 +59,25 @@ class EditPage extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        if (($data['slug'] ?? $this->record->slug) === 'contact-us') {
-            \App\Support\ContactPage::saveFromForm((array) ($this->data['contact'] ?? []), auth()->id());
+        if ($this->record->slug === 'contact-us') {
+            ContactPage::saveFromForm((array) ($this->data['contact'] ?? []), auth()->id());
             $data['body'] = $this->record->body;
         }
-
-        if (!DesignedPage::editable($data['slug'] ?? $this->record->slug)) {
-            $data['content_source'] = 'editor';
-            return $data;
-        }
-
-        if ($this->data['use_designed_layout'] ?? false) {
-            $data['content_source'] = 'designed';
-            // Untouched: keep whatever body was stored rather than the extracted preview.
+        if (PageForm::usesOnPageEditor($this->record)) {
             $data['body'] = $this->record->body;
-        } else {
-            $data['content_source'] = 'editor';
+        }
+        if (DesignedPage::exists($this->record->slug)) {
+            $data['slug'] = $this->record->slug;
+        }
+        if (($data['status'] ?? null) === 'published' && ! $this->record->published_at) {
+            $data['published_at'] = now();
         }
 
         return $data;
+    }
+
+    protected function getSavedNotificationTitle(): ?string
+    {
+        return 'Saved — live on the website';
     }
 }

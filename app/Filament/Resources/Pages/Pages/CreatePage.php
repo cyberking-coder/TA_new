@@ -11,7 +11,17 @@ class CreatePage extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        $data['content_source'] = ($this->data['use_designed_layout'] ?? false) ? 'designed' : 'editor';
+        $data['content_source'] = 'editor';
+        $data['author_id'] = auth()->id();
+        if (($data['status'] ?? null) === 'published') {
+            $data['published_at'] = now();
+        }
+
         return $data;
+    }
+
+    public function getTitle(): string
+    {
+        return 'Add page';
     }
 }

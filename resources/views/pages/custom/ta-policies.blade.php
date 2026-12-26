@@ -21,6 +21,7 @@
             </div>
             <aside class="occ-dates">
                 <h3>Document</h3>
+                <div data-ve-keep="pdf">
                 @if ($page->pdf)
                     @php $pdf = $page->pdf; @endphp
                     <dl>
@@ -30,8 +31,9 @@
                     </dl>
                     <a class="button" href="{{ route('pdfs.public', $pdf->id) }}" target="_blank" rel="noopener">Open policy PDF <span aria-hidden="true">→</span></a>
                 @else
-                    <p class="fine" style="color:var(--muted);font-size:13px;margin:0">No policy PDF is attached yet. Admins can attach one from <code>/admin → Pages → TA Policies → Attached PDF</code>.</p>
+                    <p class="fine" style="color:var(--muted);font-size:13px;margin:0">No policy PDF is attached yet. Admins can attach one from Pages → TA Policies → Attached PDF.</p>
                 @endif
+                </div>
             </aside>
         </section>
 

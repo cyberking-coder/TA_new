@@ -109,6 +109,12 @@ Route::get('/'.config('app.admin_path').'/orders/labels', \App\Http\Controllers\
     ->name('admin.orders.labels');
 
 // Old site's review link.
+Route::get('/'.config('app.admin_path').'/pages/{id}/edit-on-page', [\App\Http\Controllers\VisualEditorController::class, 'show'])
+    ->whereNumber('id')->name('admin.pages.visual');
+Route::post('/'.config('app.admin_path').'/pages/{id}/edit-on-page', [\App\Http\Controllers\VisualEditorController::class, 'save'])
+    ->whereNumber('id')->middleware('throttle:60,1')->name('admin.pages.visual.save');
+Route::post('/'.config('app.admin_path').'/pages/{id}/edit-on-page/reset', [\App\Http\Controllers\VisualEditorController::class, 'reset'])
+    ->whereNumber('id')->middleware('throttle:60,1')->name('admin.pages.visual.reset');
 Route::redirect('/submit_review', '/books/tac-examination-book/review', 301);
 
 // Static legacy content pages, served from the Pages model.
