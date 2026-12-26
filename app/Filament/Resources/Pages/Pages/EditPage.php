@@ -29,6 +29,9 @@ class EditPage extends EditRecord
     {
         $designed = DesignedPage::editable($this->record->slug) && DesignedPage::usesDesign($this->record);
         $data['use_designed_layout'] = $designed;
+        if ($this->record->slug === 'contact-us') {
+            $data['contact'] = \App\Support\ContactPage::toForm();
+        }
 
         // Show the admin what visitors actually see, so edits start from the live text.
         if ($designed && ($html = DesignedPage::extract($this->record))) {
@@ -40,6 +43,11 @@ class EditPage extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        if (($data['slug'] ?? $this->record->slug) === 'contact-us') {
+            \App\Support\ContactPage::saveFromForm((array) ($this->data['contact'] ?? []), auth()->id());
+            $data['body'] = $this->record->body;
+        }
+
         if (!DesignedPage::editable($data['slug'] ?? $this->record->slug)) {
             $data['content_source'] = 'editor';
             return $data;

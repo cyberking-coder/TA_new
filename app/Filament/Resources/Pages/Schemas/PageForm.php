@@ -3,6 +3,9 @@
 namespace App\Filament\Resources\Pages\Schemas;
 
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Textarea;
+use Filament\Schemas\Components\Section;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\TextColor;
 use Filament\Forms\Components\Select;
@@ -47,8 +50,41 @@ class PageForm
                     ->dehydrated(false)
                     ->live()
                     ->columnSpanFull(),
+                Section::make('Contact Us page content')
+                    ->description('Edit the command boxes, the three topic tabs and the book-support links shown on the Contact Us page. Save to publish.')
+                    ->visible(fn ($get) => $get('slug') === 'contact-us')
+                    ->statePath('contact')
+                    ->dehydrated(false)
+                    ->columnSpanFull()
+                    ->schema([
+                        Repeater::make('commands')
+                            ->label('Command boxes')
+                            ->itemLabel(fn (array $state) => $state['name'] ?? null)
+                            ->collapsible()
+                            ->reorderable()
+                            ->addActionLabel('Add command box')
+                            ->columns(2)
+                            ->schema([
+                                TextInput::make('name')->label('Heading (e.g. Western Command)')->required()->maxLength(80),
+                                TextInput::make('city')->label('City')->maxLength(80),
+                                TextInput::make('address')->label('Address')->maxLength(250)->columnSpanFull(),
+                                Repeater::make('phones')
+                                    ->label('Phone numbers')
+                                    ->simple(TextInput::make('number')->maxLength(30))
+                                    ->addActionLabel('Add phone'),
+                                TextInput::make('email')->label('Email (optional)')->email()->maxLength(120),
+                            ]),
+                        Textarea::make('topic_recruit')->label('Tab text: Recruitment & eligibility')->rows(3)->maxLength(600),
+                        Textarea::make('topic_exams')->label('Tab text: Exams & interviews')->rows(3)->maxLength(600),
+                        Textarea::make('topic_service')->label('Tab text: Joining & service')->rows(3)->maxLength(600),
+                        TextInput::make('support_heading')->label('Support box heading')->maxLength(120),
+                        Textarea::make('support_text')->label('Support box text')->rows(2)->maxLength(400),
+                        TextInput::make('support_email')->label('Support email')->email()->maxLength(120),
+                        TextInput::make('support_whatsapp')->label('WhatsApp number')->maxLength(20),
+                    ]),
                 RichEditor::make('body')
-                    ->required(fn ($get) => !$get('use_designed_layout'))
+                    ->hidden(fn ($get) => $get('slug') === 'contact-us')
+                    ->required(fn ($get) => !$get('use_designed_layout') && $get('slug') !== 'contact-us')
                     ->columnSpanFull()
                     ->toolbarButtons([
                         'bold', 'italic', 'underline', 'strike', 'textColor', 'highlight', 'link',
