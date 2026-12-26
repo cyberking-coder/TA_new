@@ -117,7 +117,10 @@
                     @foreach ($book['sample_reviews'] as $r)
                         <article class="review-card">
                             <header>
-                                <strong>{{ $r['name'] }}</strong>
+                                <span class="review-who">
+                                    <strong>{{ $r['name'] }}</strong>
+                                    @if (!empty($r['place']))<small class="review-place-label">{{ $r['place'] }}</small>@endif
+                                </span>
                                 <span class="review-rating" aria-label="{{ $r['rating'] }} out of 5">
                                     @for ($s = 1; $s <= 5; $s++){{ $s <= $r['rating'] ? '★' : '☆' }}@endfor
                                 </span>

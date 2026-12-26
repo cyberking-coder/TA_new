@@ -20,6 +20,13 @@ class ReviewsTable
             ->columns([
                 TextColumn::make('book.title')->label('Book')->toggleable(),
                 TextColumn::make('author_name')->label('Reviewer')->searchable(),
+                TextColumn::make('location')->label('City / District / State')
+                    ->state(fn (\App\Models\Review $r) => $r->locationLabel() ?: '—')
+                    ->wrap()
+                    ->searchable(query: fn ($query, string $search) => $query->where(fn ($q) => $q
+                        ->where('city', 'like', "%{$search}%")
+                        ->orWhere('district', 'like', "%{$search}%")
+                        ->orWhere('state', 'like', "%{$search}%"))),
                 TextColumn::make('rating')->badge()->color(fn (int $state) => $state >= 4 ? 'success' : ($state >= 3 ? 'warning' : 'danger')),
                 TextColumn::make('body')->wrap()->limit(80)->label('Excerpt'),
                 TextColumn::make('moderation_state')

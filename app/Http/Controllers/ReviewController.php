@@ -30,6 +30,7 @@ class ReviewController extends Controller
             'description' => 'Share your experience with '.$book->title.'. Reviews appear after staff moderation.',
             'canonical' => url()->current(),
             'book' => $book,
+            'states' => Review::STATES,
             'challenge' => $challenge,
             'recaptchaSiteKey' => $recaptchaKey,
             'recaptchaVersion' => config('services.recaptcha.version', 'v2'),
@@ -53,6 +54,9 @@ class ReviewController extends Controller
 
         $rules = [
             'author_name' => 'required|string|min:2|max:120',
+            'city'        => ['required', 'string', 'min:2', 'max:80', 'regex:/^[\pL\s.\'()-]+$/u'],
+            'district'    => ['required', 'string', 'min:2', 'max:80', 'regex:/^[\pL\s.\'()-]+$/u'],
+            'state'       => ['required', 'string', \Illuminate\Validation\Rule::in(Review::STATES)],
             'rating'      => 'required|integer|min:1|max:5',
             'body'        => 'required|string|min:20|max:2000',
             // honeypot -- real browsers leave it empty; bots fill every field
@@ -65,6 +69,9 @@ class ReviewController extends Controller
         $data = $request->validate($rules, [
             'website.max' => 'Submission flagged as automated.',
             'body.min'    => 'Please write at least 20 characters so the review is useful.',
+            'city.regex'     => 'City should contain letters only.',
+            'district.regex' => 'District should contain letters only.',
+            'state.in'       => 'Please choose your state from the list.',
             'challenge_answer.required' => 'Please answer the human-check question.',
         ]);
 
@@ -117,6 +124,9 @@ class ReviewController extends Controller
         Review::create([
             'book_id' => $book->id,
             'author_name' => $data['author_name'],
+            'city' => trim($data['city']),
+            'district' => trim($data['district']),
+            'state' => $data['state'],
             'rating' => (int) $data['rating'],
             'body' => $data['body'],
             'moderation_state' => Review::STATE_PENDING,

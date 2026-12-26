@@ -19,6 +19,11 @@ class ReviewForm
                     ->required(),
                 TextInput::make('author_name')
                     ->required(),
+                TextInput::make('city')->label('City')->maxLength(80),
+                TextInput::make('district')->label('District')->maxLength(80),
+                Select::make('state')->label('State')
+                    ->options(array_combine(\App\Models\Review::STATES, \App\Models\Review::STATES))
+                    ->searchable(),
                 TextInput::make('rating')
                     ->required()
                     ->numeric(),

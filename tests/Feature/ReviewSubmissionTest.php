@@ -39,6 +39,9 @@ class ReviewSubmissionTest extends TestCase
 
         $this->post('/books/tac-examination-book/review', [
             'author_name' => 'Sita Candidate',
+            'city' => 'Pune',
+            'district' => 'Pune',
+            'state' => 'Maharashtra',
             'rating' => 5,
             'body' => 'Really useful book for TAC prep. Lots of practice questions.',
             'challenge_answer' => $challenge,
@@ -47,6 +50,41 @@ class ReviewSubmissionTest extends TestCase
 
         $this->assertSame(1, Review::count());
         $this->assertSame(Review::STATE_PENDING, Review::first()->moderation_state);
+        $this->assertSame('Pune, Maharashtra', Review::first()->locationLabel());
+    }
+
+    public function test_city_district_and_state_are_required(): void
+    {
+        $this->get('/books/tac-examination-book/review');
+        $challenge = session('review_challenge_answer');
+
+        $this->post('/books/tac-examination-book/review', [
+            'author_name' => 'No Place',
+            'rating' => 5,
+            'body' => 'Useful book for preparation with good practice sets.',
+            'state' => 'Atlantis',
+            'challenge_answer' => $challenge,
+            'website' => '',
+        ])->assertSessionHasErrors(['city', 'district', 'state']);
+
+        $this->assertSame(0, Review::count());
+    }
+
+    public function test_approved_review_shows_city_district_and_state(): void
+    {
+        Review::create([
+            'book_id' => $this->book->id,
+            'author_name' => 'Ravi Kumar',
+            'city' => 'Hisar', 'district' => 'Hisar District', 'state' => 'Haryana',
+            'rating' => 5,
+            'body' => 'Excellent book, cleared the written exam on first attempt.',
+            'moderation_state' => Review::STATE_APPROVED,
+        ]);
+
+        $this->get('/books/tac-examination-book')
+            ->assertStatus(200)
+            ->assertSee('Ravi Kumar')
+            ->assertSee('Hisar, Hisar District, Haryana');
     }
 
     public function test_honeypot_blocks_bot_filling_website_field(): void
@@ -56,6 +94,9 @@ class ReviewSubmissionTest extends TestCase
 
         $this->post('/books/tac-examination-book/review', [
             'author_name' => 'Spam Bot',
+            'city' => 'Pune',
+            'district' => 'Pune',
+            'state' => 'Maharashtra',
             'rating' => 5,
             'body' => 'http://buy-cheap-pills.example free viagra buy here now today only',
             'challenge_answer' => $challenge,
@@ -72,6 +113,9 @@ class ReviewSubmissionTest extends TestCase
 
         $this->post('/books/tac-examination-book/review', [
             'author_name' => 'Ada',
+            'city' => 'Pune',
+            'district' => 'Pune',
+            'state' => 'Maharashtra',
             'rating' => 4,
             'body' => 'Good book. Pages are clean and the layout is readable overall.',
             'challenge_answer' => (int) $correct + 1,

@@ -60,10 +60,32 @@
                         <input required type="text" name="author_name" value="{{ old('author_name') }}" maxlength="120" autocomplete="name" placeholder="How to credit the review">
                     </label>
 
+                    <div class="review-place">
+                        <label class="review-field">
+                            <span class="review-label">City</span>
+                            <input required type="text" name="city" value="{{ old('city') }}" maxlength="80" autocomplete="address-level2" placeholder="e.g. Pune">
+                        </label>
+                        <label class="review-field">
+                            <span class="review-label">District</span>
+                            <input required type="text" name="district" value="{{ old('district') }}" maxlength="80" placeholder="e.g. Pune">
+                        </label>
+                        <label class="review-field">
+                            <span class="review-label">State</span>
+                            <select required name="state" autocomplete="address-level1">
+                                <option value="" disabled {{ old('state') ? '' : 'selected' }}>Choose state</option>
+                                @foreach ($states as $st)
+                                    <option value="{{ $st }}" @selected(old('state') === $st)>{{ $st }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                    </div>
+                    <p class="review-help" style="margin-top:-10px">Shown with your review, e.g. "Pune, Maharashtra".</p>
+
                     <fieldset class="review-rating">
                         <legend class="review-label">Rating</legend>
                         <div class="rating-stars" role="radiogroup" aria-label="Rating out of five">
-                            @for ($i = 1; $i <= 5; $i++)
+                            {{-- Highest first in the markup; CSS row-reverse shows 1 → 5 left to right so the ~ selector can light the lower stars. --}}
+                            @for ($i = 5; $i >= 1; $i--)
                                 <label class="rating-star">
                                     <input type="radio" name="rating" value="{{ $i }}" {{ (int) old('rating', 5) === $i ? 'checked' : '' }}>
                                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14l-5-4.87 6.91-1.01z"/></svg>

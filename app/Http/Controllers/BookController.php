@@ -35,6 +35,7 @@ class BookController extends Controller
         $reviews = $book->reviews()->approved()->latest()->limit(6)->get()
             ->map(fn (Review $r) => [
                 'name' => $r->author_name,
+                'place' => $r->locationLabel(),
                 'rating' => $r->rating,
                 'body' => $r->body,
             ])->all();

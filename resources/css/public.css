@@ -427,6 +427,7 @@ footer{background:#1a3229;color:#ececdd}.foot{gap:25px;flex-wrap:wrap;padding-bl
 /* Checked star + every star BEFORE it (CSS trick: reverse the DOM order and use ~) */
 .rating-stars{flex-direction:row-reverse;justify-content:flex-end}
 .rating-star input:checked ~ svg,
+.rating-star:has(input:checked) ~ .rating-star svg,
 .rating-star:hover ~ .rating-star svg,
 .rating-star:hover svg{fill:#eccc8a;stroke:#a07945}
 .rating-star input:focus-visible ~ svg{box-shadow:0 0 0 3px rgba(160,121,69,.25);border-radius:4px}
@@ -2422,3 +2423,11 @@ header.site-header{background:var(--army) !important;border-top:3px solid var(--
 }
 
 /* Pages added in the admin under a parent page: same alignment as the other menu links. */
+
+/* Review form: city / district / state row; location under reviewer name. */
+.review-place{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:620px){.review-place{grid-template-columns:1fr}}
+.review-card select{width:100%;background:var(--white);border:1px solid #c6ccb9;border-radius:4px;padding:11px 13px;font:inherit;color:var(--ink)}
+.review-card select:focus{outline:none;border-color:#a07945;box-shadow:0 0 0 3px rgba(160,121,69,.15)}
+.review-who{display:flex;flex-direction:column;gap:2px}
+.review-place-label{font-size:12.5px;color:var(--muted);letter-spacing:.01em}
