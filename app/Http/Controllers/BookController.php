@@ -73,6 +73,10 @@ class BookController extends Controller
                 'Study access' => 'Unlocks buyer-only PDFs after entitlement',
             ],
             'sample_reviews' => $reviews,
+            'sample_pdf_url' => $book->pdf && $book->pdf_access === \App\Support\BookPdf::ACCESS_PUBLIC && ! $book->pdf->isPrivate()
+                ? route('pdfs.public', $book->pdf->id) : null,
+            'sample_pdf_size' => $book->pdf?->sizeLabel(),
+            'buyer_pdf' => $book->pdf && $book->pdf_access === \App\Support\BookPdf::ACCESS_BUYERS,
         ];
 
         return view('books.show', [

@@ -2,7 +2,12 @@
 
 namespace App\Filament\Resources\Books\Schemas;
 
-use Filament\Forms\Components\DateTimePicker;
+use App\Support\BookPdf;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
+use Filament\Schemas\Components\Html;
+use Filament\Schemas\Components\Section;
+use Illuminate\Support\HtmlString;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\TextInput;
@@ -52,10 +57,40 @@ class BookForm
                         'max:'.(5 * 1024),
                     ])
                     ->helperText('JPG, PNG or WebP. Portrait orientation (approx 2:3) works best. Max 5 MB.'),
-                TextInput::make('status')
+                Section::make('Book PDF')
+                    ->description('Upload the book as a PDF (optional) and choose who can download it.')
+                    ->columnSpanFull()
+                    ->schema([
+                        Html::make(fn ($record) => $record?->pdf
+                            ? new HtmlString('<p style="margin:0">Current file: <strong>'.e($record->pdf->title).'</strong> ('.e($record->pdf->sizeLabel()).'). Upload a new file below only to replace it.</p>')
+                            : new HtmlString('<p style="margin:0;color:#666">No PDF uploaded yet.</p>')),
+                        FileUpload::make('_pdf_upload')
+                            ->label(fn ($record) => $record?->pdf ? 'Replace PDF' : 'Upload PDF')
+                            ->disk('public')
+                            ->directory('pdfs')
+                            ->acceptedFileTypes(['application/pdf'])
+                            ->rules(['file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:'.(100 * 1024)])
+                            ->maxSize(100 * 1024)
+                            ->dehydrated(false)
+                            ->helperText('PDF only, up to 100 MB.'),
+                        Radio::make('pdf_access')
+                            ->label('Who can download it?')
+                            ->options([
+                                BookPdf::ACCESS_BUYERS => 'Only people who bought this book — it appears in their Study Material',
+                                BookPdf::ACCESS_PUBLIC => 'Everyone — free sample, "Read free sample (PDF)" button on the book page',
+                            ])
+                            ->default(BookPdf::ACCESS_BUYERS)
+                            ->required(),
+                    ]),
+                Select::make('status')
+                    ->label('Status')
+                    ->options([
+                        'published' => 'Publish (visible on website)',
+                        'draft'     => 'Hide (not visible)',
+                    ])
                     ->required()
-                    ->default('draft'),
-                DateTimePicker::make('published_at'),
+                    ->default('published')
+                    ->native(false),
             ]);
     }
 }

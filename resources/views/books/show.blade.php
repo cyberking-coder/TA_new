@@ -65,6 +65,15 @@
                     </a>
                     <a href="{{ route('reviews.form', $book['slug']) }}" class="underlink">Write a review</a>
                 </div>
+                @if (!empty($book['sample_pdf_url']))
+                    <p style="margin:10px 0 0">
+                        <a href="{{ $book['sample_pdf_url'] }}" class="button button-ghost" target="_blank" rel="noopener">
+                            Read free sample (PDF{{ !empty($book['sample_pdf_size']) ? ', '.$book['sample_pdf_size'] : '' }})
+                        </a>
+                    </p>
+                @elseif (!empty($book['buyer_pdf']))
+                    <p class="fine" style="margin-top:8px">Buyers also get the full book as a PDF in <a href="{{ route('study.login') }}">Study Material</a>.</p>
+                @endif
                 <p class="fine">Single-column mobile checkout. Payment runs through CCAvenue. No coupon code required or accepted.</p>
 
                 <section class="product-block">

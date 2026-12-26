@@ -18,6 +18,7 @@ class Pdf extends Model
     public const CATEGORY_PREVIOUS_PAPERS = 'previous_papers';
     public const CATEGORY_PRACTICE_PAPERS = 'practice_papers';
     public const CATEGORY_STUDY_MATERIAL  = 'study_material';
+    public const CATEGORY_BOOK            = 'book';
 
     public static function categoryOptions(): array
     {
@@ -26,6 +27,7 @@ class Pdf extends Model
             self::CATEGORY_PREVIOUS_PAPERS => 'Previous solved question papers',
             self::CATEGORY_PRACTICE_PAPERS => 'Practice papers',
             self::CATEGORY_STUDY_MATERIAL  => 'Study material (buyer-only)',
+            self::CATEGORY_BOOK            => 'Book PDF (attached to a book)',
         ];
     }
 

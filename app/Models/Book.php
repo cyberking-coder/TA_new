@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Book extends Model
 {
-    protected $fillable = ['slug', 'title', 'author', 'description', 'cover_path', 'status', 'published_at'];
+    protected $fillable = ['slug', 'title', 'author', 'description', 'cover_path', 'pdf_id', 'pdf_access', 'status', 'published_at'];
 
     protected $casts = ['published_at' => 'datetime'];
 
@@ -17,6 +17,7 @@ class Book extends Model
     public const STATUS_WITHDRAWN = 'withdrawn';
 
     public function editions(): HasMany { return $this->hasMany(BookEdition::class); }
+    public function pdf(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Pdf::class); }
     public function reviews(): HasMany { return $this->hasMany(Review::class); }
 
     public function defaultEdition(): ?BookEdition

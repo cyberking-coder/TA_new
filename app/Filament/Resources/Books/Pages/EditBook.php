@@ -12,6 +12,20 @@ class EditBook extends EditRecord
 
     protected static string $resource = BookResource::class;
 
+    protected function afterSave(): void
+    {
+        \App\Support\BookPdf::sync($this->record->fresh(), $this->data['_pdf_upload'] ?? null);
+    }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        if (($data['status'] ?? null) === 'published' && ! $this->record->published_at) {
+            $data['published_at'] = now();
+        }
+
+        return $data;
+    }
+
     protected function getHeaderActions(): array
     {
         return [
