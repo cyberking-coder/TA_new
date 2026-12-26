@@ -18,7 +18,7 @@ class VisualEditorController extends Controller
     private function page(int $id): Page
     {
         $page = Page::query()->findOrFail($id);
-        abort_unless(VisualPage::canEdit($page->slug), 404);
+        abort_unless(VisualPage::canEditPage($page), 404);
 
         return $page;
     }
@@ -27,7 +27,7 @@ class VisualEditorController extends Controller
     {
         $this->authorizeAdmin($request);
         $page = $this->page($id);
-        $page->content_source = 'designed';
+        $bodyMode = VisualPage::editsBody($page);
 
         $html = PagesController::renderHtml($page, forEditor: true);
 
@@ -37,7 +37,8 @@ class VisualEditorController extends Controller
             'backUrl'  => \App\Filament\Resources\Pages\PageResource::getUrl('edit', ['record' => $page->id]),
             'liveUrl'  => url('/pages/'.$page->slug),
             'title'    => $page->title,
-            'edited'   => filled($page->designed_html),
+            'edited'   => ! $bodyMode && filled($page->designed_html),
+            'mode'     => $bodyMode ? 'body' : 'design',
             'csrf'     => csrf_token(),
         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
@@ -57,6 +58,13 @@ class VisualEditorController extends Controller
         $page = $this->page($id);
         $data = $request->validate(['html' => ['required', 'string', 'max:600000']]);
 
+        if (VisualPage::editsBody($page)) {
+            // Same text the admin "Page content" box edits, so both always agree.
+            $page->forceFill(['body' => VisualPage::sanitize($data['html'])])->save();
+
+            return response()->json(['ok' => true]);
+        }
+
         $page->forceFill([
             'designed_html'  => VisualPage::sanitize($data['html']),
             'content_source' => 'designed',
@@ -69,6 +77,7 @@ class VisualEditorController extends Controller
     {
         $this->authorizeAdmin($request);
         $page = $this->page($id);
+        abort_if(VisualPage::editsBody($page), 404); // nothing to restore: the text is the page
         $page->forceFill(['designed_html' => null, 'content_source' => 'designed'])->save();
 
         return response()->json(['ok' => true]);

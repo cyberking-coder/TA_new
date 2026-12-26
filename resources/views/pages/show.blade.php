@@ -10,8 +10,12 @@
         ? $raw
         : (string) \Illuminate\Support\Str::markdown($raw, ['html_input' => 'allow']);
 
+    // In the on-page editor the text is shown exactly as stored (no auto ids or
+    // eyebrow labels), because whatever is edited there is saved back as the page text.
+    $editing = !empty($veRegion);
+
     // Slug-id every h2 / h3 + collect h2 titles for the glance sidebar.
-    $html = preg_replace_callback(
+    if (! $editing) $html = preg_replace_callback(
         '#<(h[23])(\b[^>]*)>(.*?)</\1>#is',
         function ($m) {
             $attrs = $m[2];
@@ -26,7 +30,7 @@
     // Editorial decoration: wrap each h2 section in a .doc-section with an
     // auto-generated eyebrow (first word of the heading, uppercase). A
     // horizontal rule is injected between sections by CSS via :not(:first-child).
-    $html = preg_replace_callback(
+    if (! $editing) $html = preg_replace_callback(
         '#<h2(\b[^>]*)>(.*?)</h2>#is',
         function ($m) {
             $heading = trim(strip_tags($m[2]));
@@ -88,7 +92,11 @@
                 </aside>
             @endif
 
-            {!! $html !!}
+            @if (!empty($veRegion))
+                <div data-ve-region data-ve-body>{!! $html !!}</div>
+            @else
+                {!! $html !!}
+            @endif
         </article>
 
         @if (count($toc) >= 2)

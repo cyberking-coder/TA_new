@@ -106,6 +106,8 @@
   function isItem(el) {
     if (!el || el === region || !region.contains(el) || inKeep(el)) return false;
     var t = el.tagName;
+    // On text pages every paragraph, heading, list or image block can be copied/moved/removed.
+    if (C.mode === 'body' && el.parentElement === region) return true;
     if (t === 'ARTICLE' || t === 'LI' || t === 'TR' || (t === 'DIV' && el.parentElement && el.parentElement.tagName === 'DL')) return true;
     if (t === 'DIV' && el.className) {
       var same = 0, sibs = el.parentElement ? el.parentElement.children : [];

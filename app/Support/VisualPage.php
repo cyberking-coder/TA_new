@@ -29,6 +29,19 @@ class VisualPage
         'x', 'y', 'x1', 'y1', 'x2', 'y2', 'rx', 'ry', 'points', 'xmlns',
     ];
 
+    // Any page can be edited on the page, except locked ones (Contact Us has its own form).
+    public static function canEditPage(\App\Models\Page $page): bool
+    {
+        return ! in_array($page->slug, DesignedPage::LOCKED, true);
+    }
+
+    // Admin-made pages (and designed pages switched to the text editor) are edited
+    // in place of their text, which saves straight back into pages.body.
+    public static function editsBody(\App\Models\Page $page): bool
+    {
+        return ! (DesignedPage::exists($page->slug) && DesignedPage::usesDesign($page));
+    }
+
     public static function canEdit(?string $slug): bool
     {
         return DesignedPage::exists($slug) && ! in_array($slug, DesignedPage::LOCKED, true);
@@ -96,6 +109,10 @@ class VisualPage
                     continue;
                 }
                 $value = (string) $attr->value;
+                if ($name === 'class' && trim($value) === '') {
+                    $el->removeAttribute($attr->name);
+                    continue;
+                }
                 if (in_array($name, ['href', 'src'], true) && preg_match('#^\s*(javascript|vbscript|data):#i', $value)) {
                     $el->removeAttribute($attr->name);
                 }

@@ -65,7 +65,7 @@ class EditPage extends EditRecord
             ContactPage::saveFromForm((array) ($this->data['contact'] ?? []), auth()->id());
             $data['body'] = $this->record->body;
         }
-        if (PageForm::usesOnPageEditor($this->record)) {
+        if (! PageForm::showsTextBox($this->record)) {
             $data['body'] = $this->record->body;
         }
         if (DesignedPage::exists($this->record->slug)) {

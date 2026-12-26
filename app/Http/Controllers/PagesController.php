@@ -44,6 +44,7 @@ class PagesController extends Controller
             'description' => $page->seo_description ?: Str::limit(strip_tags($page->body ?? ''), 160),
             'canonical' => url('/pages/'.$slug),
             'page' => $page,
+            'veRegion' => $forEditor && ! $designed,
             'jsonLd' => [
                 '@context' => 'https://schema.org',
                 '@type' => 'BreadcrumbList',

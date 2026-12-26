@@ -21,7 +21,14 @@ class PageForm
     // Designed pages are edited on the page itself; others use the content box.
     public static function usesOnPageEditor($record): bool
     {
-        return $record && VisualPage::canEdit($record->slug) && DesignedPage::usesDesign($record);
+        return $record && VisualPage::canEditPage($record);
+    }
+
+    // The text box shows on new pages and admin-made pages; designed pages are
+    // edited only on the page itself.
+    public static function showsTextBox($record): bool
+    {
+        return $record?->slug !== 'contact-us' && (! $record || VisualPage::editsBody($record));
     }
 
     public static function configure(Schema $schema): Schema
@@ -79,7 +86,8 @@ class PageForm
                 Html::make(fn ($record) => new HtmlString(
                     '<div style="border:1px solid #d9d2b8;background:#fbf8ee;border-radius:10px;padding:18px 20px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between">'
                     .'<div style="max-width:640px"><strong style="font-size:15px">Page content</strong><br>'
-                    .'<span style="color:#555">Click the button, the real page opens. Click any text or box and type. Then press <b>Save changes</b> at the bottom.</span></div>'
+                    .'<span style="color:#555">Click the button, the real page opens. Click any text or box and type. Then press <b>Save changes</b> at the bottom.'
+                    .(VisualPage::editsBody($record) ? ' You can also edit the text in the box below — both change the same page.' : '').'</span></div>'
                     .'<a href="'.e(route('admin.pages.visual', $record->id)).'" style="background:#4b5320;color:#fff;font-weight:600;padding:11px 18px;border-radius:8px;text-decoration:none;white-space:nowrap">✎ Edit page content</a>'
                     .'</div>'
                 ))
@@ -120,8 +128,8 @@ class PageForm
                     ]),
                 RichEditor::make('body')
                     ->label('Page content')
-                    ->visible(fn ($record, $get) => $record?->slug !== 'contact-us' && ! self::usesOnPageEditor($record))
-                    ->required(fn ($record, $get) => $record?->slug !== 'contact-us' && ! self::usesOnPageEditor($record))
+                    ->visible(fn ($record) => self::showsTextBox($record))
+                    ->required(fn ($record) => self::showsTextBox($record))
                     ->columnSpanFull()
                     ->toolbarButtons([
                         'bold', 'italic', 'underline', 'textColor', 'highlight', 'link',
