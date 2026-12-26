@@ -4,7 +4,9 @@ namespace App\Filament\Pages;
 
 use App\Models\AppSetting;
 use App\Support\FooterLinks;
+use App\Support\NavMenu;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -46,14 +48,20 @@ class Settings extends Page implements HasForms
 
     public function mount(): void
     {
-        $this->form->fill([
+        $navKeys = NavMenu::newKeys();
+        $navFill = [];
+        foreach (array_values(NavMenu::ITEMS) as $i => $items) {
+            $navFill['nav_new_'.$i] = array_values(array_intersect(array_keys($items), $navKeys));
+        }
+
+        $this->form->fill($navFill + [
             'otp_enabled'                 => AppSetting::bool('otp_enabled', false),
             'result_notification_enabled' => AppSetting::bool('result_notification_enabled', true),
             'newsline_speed'              => (string) AppSetting::get('newsline_speed', '28'),
             'book_popup_enabled'          => AppSetting::bool('book_popup_enabled', true),
             'label_sender_address'        => (string) AppSetting::get('label_sender_address', ''),
             'book_popup_delay'            => (string) AppSetting::get('book_popup_delay', '1'),
-            'book_popup_hide_hours'       => (string) AppSetting::get('book_popup_hide_hours', '24'),
+            'book_popup_repeat_hours'     => (string) AppSetting::get('book_popup_repeat_hours', '87600'),
             'footer_columns'              => FooterLinks::columns(),
             'footer_copyright'            => AppSetting::get('footer_copyright', FooterLinks::DEFAULT_COPYRIGHT),
             'footer_note'                 => AppSetting::get('footer_note', FooterLinks::DEFAULT_NOTE),
@@ -72,6 +80,17 @@ class Settings extends Page implements HasForms
                             ->helperText('ON = candidates must verify their mobile with a one-time code. OFF = they can register directly.')
                             ->inline(false),
                     ]),
+
+                Section::make('Menu NEW Badges')
+                    ->description('Tick any navbar link or sublink to show the colourful NEW badge next to it. Untick to remove. Pages marked NEW in Pages, and new PDFs on What\'s New, also show it automatically.')
+                    ->collapsible()
+                    ->schema(collect(array_keys(NavMenu::ITEMS))->map(fn (string $group, int $i) =>
+                        CheckboxList::make('nav_new_'.$i)
+                            ->label($group)
+                            ->options(array_values(NavMenu::ITEMS)[$i])
+                            ->columns(2)
+                            ->bulkToggleable()
+                    )->all()),
 
                 Section::make('Delivery Labels')
                     ->description('Printed at the bottom of every address label from Orders → Print address.')
@@ -97,9 +116,9 @@ class Settings extends Page implements HasForms
                             ->required()
                             ->native(false)
                             ->visible(fn ($get) => (bool) $get('book_popup_enabled')),
-                        Select::make('book_popup_hide_hours')
-                            ->label('After a visitor clicks "Don\'t show again", hide it for')
-                            ->options(['0' => 'Never hide (no button)', '1' => '1 hour', '6' => '6 hours', '24' => '1 day', '72' => '3 days', '168' => '7 days', '720' => '30 days'])
+                        Select::make('book_popup_repeat_hours')
+                            ->label('How often each visitor sees it')
+                            ->options(['87600' => 'Only once', '24' => 'Once a day', '168' => 'Once a week', '720' => 'Once a month', '0' => 'Every visit / refresh'])
                             ->required()
                             ->native(false)
                             ->visible(fn ($get) => (bool) $get('book_popup_enabled')),
@@ -181,11 +200,16 @@ class Settings extends Page implements HasForms
         $data = $this->form->getState();
         AppSetting::set('otp_enabled', (bool) ($data['otp_enabled'] ?? false), auth()->id());
         AppSetting::set('result_notification_enabled', (bool) ($data['result_notification_enabled'] ?? true), auth()->id());
+        $navKeys = [];
+        foreach (array_values(NavMenu::ITEMS) as $i => $items) {
+            $navKeys = array_merge($navKeys, array_intersect((array) ($data['nav_new_'.$i] ?? []), array_keys($items)));
+        }
+        AppSetting::set('nav_new_keys', json_encode(array_values(array_unique($navKeys))), auth()->id());
         AppSetting::set('label_sender_address', (string) ($data['label_sender_address'] ?? ''), auth()->id());
         AppSetting::set('book_popup_enabled', (bool) ($data['book_popup_enabled'] ?? false), auth()->id());
         if (array_key_exists('book_popup_delay', $data)) {
             AppSetting::set('book_popup_delay', (string) (int) $data['book_popup_delay'], auth()->id());
-            AppSetting::set('book_popup_hide_hours', (string) (int) $data['book_popup_hide_hours'], auth()->id());
+            AppSetting::set('book_popup_repeat_hours', (string) (int) $data['book_popup_repeat_hours'], auth()->id());
         }
         $speed = (string) ($data['newsline_speed'] ?? '28');
         AppSetting::set('newsline_speed', array_key_exists($speed, self::NEWSLINE_SPEEDS) ? $speed : '28', auth()->id());

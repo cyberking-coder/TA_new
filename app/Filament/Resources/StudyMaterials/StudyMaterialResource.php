@@ -23,6 +23,9 @@ class StudyMaterialResource extends Resource
     protected static string|\UnitEnum|null $navigationGroup = 'Content';
     protected static ?string $navigationLabel = 'Study material';
 
+    // Shown via the 'Study Material' menu group in AdminPanelProvider.
+    protected static bool $shouldRegisterNavigation = false;
+
 
     public static function form(Schema $schema): Schema
     {

@@ -6,7 +6,8 @@
     @php
         $popupOn = \App\Models\AppSetting::bool('book_popup_enabled', true);
         $popupDelay = max(0, min(120, (int) \App\Models\AppSetting::get('book_popup_delay', 1)));
-        $popupHours = max(0, min(720, (int) \App\Models\AppSetting::get('book_popup_hide_hours', 24)));
+        // Hours before the same visitor sees it again; 0 = every visit. Default: only once.
+        $popupRepeat = max(0, min(87600, (int) \App\Models\AppSetting::get('book_popup_repeat_hours', 87600)));
     @endphp
     @if ($featuredBook && $popupOn)
         <div id="book-popup" class="book-popup" role="dialog" aria-labelledby="book-popup-heading" aria-modal="true" hidden>
@@ -36,21 +37,26 @@
                             <a class="book-popup-btn book-popup-btn-buy" href="{{ route('books.show', $featuredBook->slug) }}">Buy now</a>
                             <a class="book-popup-btn book-popup-btn-read" href="{{ route('books.show', $featuredBook->slug) }}">Learn more</a>
                         </div>
-                        @if ($popupHours > 0)<button type="button" class="book-popup-dismiss" data-popup-dismiss>Don't show again {{ $popupHours <= 24 ? 'today' : 'for '.round($popupHours / 24).' days' }}</button>@endif
                     </div>
                 </div>
             </div>
         </div>
         <script>
             (function () {
-                var POPUP_KEY = 'ta_book_popup_hidden_until';
+                var POPUP_KEY = 'ta_book_popup_seen_until';
+                var REPEAT_MS = {{ $popupRepeat }} * 60 * 60 * 1000;
                 var popup = document.getElementById('book-popup');
                 if (!popup) return;
                 var hiddenUntil = 0;
                 try { hiddenUntil = parseInt(localStorage.getItem(POPUP_KEY) || '0', 10) || 0; } catch (e) {}
                 if (Date.now() < hiddenUntil) return;
 
-                function show() { popup.hidden = false; document.body.style.overflow = 'hidden'; }
+                function show() {
+                    popup.hidden = false; document.body.style.overflow = 'hidden';
+                    if (REPEAT_MS > 0) {
+                        try { localStorage.setItem(POPUP_KEY, (Date.now() + REPEAT_MS).toString()); } catch (e) {}
+                    }
+                }
                 function hide() { popup.hidden = true; document.body.style.overflow = ''; }
 
                 setTimeout(show, {{ $popupDelay * 1000 }} || 400);
@@ -58,13 +64,6 @@
                 popup.querySelectorAll('[data-popup-close]').forEach(function (el) {
                     el.addEventListener('click', hide);
                 });
-                var dismissBtn = popup.querySelector('[data-popup-dismiss]');
-                if (dismissBtn) {
-                    dismissBtn.addEventListener('click', function () {
-                        try { localStorage.setItem(POPUP_KEY, (Date.now() + {{ $popupHours }}*60*60*1000).toString()); } catch (e) {}
-                        hide();
-                    });
-                }
                 document.addEventListener('keydown', function (e) {
                     if (e.key === 'Escape' && !popup.hidden) hide();
                 });

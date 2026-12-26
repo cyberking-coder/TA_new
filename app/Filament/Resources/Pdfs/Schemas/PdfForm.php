@@ -23,7 +23,7 @@ class PdfForm
             Select::make('category')
                 ->label('Where to list')
                 ->required()
-                ->default(Pdf::CATEGORY_GENERAL)
+                ->default(fn () => array_key_exists((string) request()->query('category'), Pdf::categoryOptions()) ? request()->query('category') : Pdf::CATEGORY_GENERAL)
                 ->options(Pdf::categoryOptions())
                 ->helperText('Controls which public page this PDF appears on.'),
 
@@ -54,7 +54,7 @@ class PdfForm
             Select::make('disk')
                 ->label('Access')
                 ->required()
-                ->default(Pdf::DISK_PUBLIC)
+                ->default(fn () => request()->query('category') === Pdf::CATEGORY_STUDY_MATERIAL ? Pdf::DISK_PRIVATE : Pdf::DISK_PUBLIC)
                 ->options([
                     Pdf::DISK_PUBLIC  => 'Public — anyone can download',
                     Pdf::DISK_PRIVATE => 'Private — buyer-only (study material)',

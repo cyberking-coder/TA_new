@@ -23,6 +23,12 @@
             ->all()
     );
     $pageNew = fn (string $slug) => $pageNewUntil[$slug] ?? null;
+    // NEW badge: on when ticked in Site Settings → Menu NEW Badges, or when the
+    // linked page is marked NEW.
+    $navNewKeys = \App\Support\NavMenu::newKeys();
+    $nb = fn (string $key, bool $auto = false) => (in_array($key, $navNewKeys, true) || $auto || $pageNew($key))
+        ? '<span class="nav-new" aria-label="New"><i>N</i><i>E</i><i>W</i></span>'
+        : '';
 @endphp
 <header class="site-header">
     <div class="frame mast">
@@ -39,68 +45,68 @@
                 {{-- 2. ABOUT TA (mega-menu: TA Units · Life in Army · TA Command Contacts) --}}
                 <li class="has-dropdown has-mega">
                     <button type="button" class="nav-trigger" aria-expanded="false" aria-haspopup="true">
-                        About TA <span class="caret" aria-hidden="true">▾</span>
+                        About TA {!! $nb('top-about') !!} <span class="caret" aria-hidden="true">▾</span>
                     </button>
                     <div class="dropdown mega" role="menu">
                         <div class="mega-col">
                             <div class="mega-title">About TA</div>
                             <ul>
-                                <li><a href="{{ url('/pages/history-and-introduction') }}">History &amp; Introduction <x-new-badge :until="$pageNew('history-and-introduction')" /></a></li>
-                                <li><a href="{{ url('/pages/ecological-ta') }}">Ecological TA <x-new-badge :until="$pageNew('ecological-ta')" /></a></li>
-                                <li><a href="{{ url('/pages/departmental-ta') }}">Departmental TA <x-new-badge :until="$pageNew('departmental-ta')" /></a></li>
+                                <li><a href="{{ url('/pages/history-and-introduction') }}">History &amp; Introduction {!! $nb('history-and-introduction') !!}</a></li>
+                                <li><a href="{{ url('/pages/ecological-ta') }}">Ecological TA {!! $nb('ecological-ta') !!}</a></li>
+                                <li><a href="{{ url('/pages/departmental-ta') }}">Departmental TA {!! $nb('departmental-ta') !!}</a></li>
                             </ul>
                         </div>
                         <div class="mega-col">
                             <div class="mega-title">Life In The Army</div>
                             <ul>
-                                <li><a href="{{ url('/pages/what-army-offers-you') }}">What The Army Offers You <x-new-badge :until="$pageNew('what-army-offers-you')" /></a></li>
-                                <li><a href="{{ url('/pages/service-benefits') }}">Service Benefits <x-new-badge :until="$pageNew('service-benefits')" /></a></li>
-                                <li><a href="{{ url('/pages/rules-and-regulations') }}">Rules &amp; Regulations <x-new-badge :until="$pageNew('rules-and-regulations')" /></a></li>
-                                <li><a href="{{ url('/pages/ta-policies') }}">TA Policies <x-new-badge :until="$pageNew('ta-policies')" /></a></li>
+                                <li><a href="{{ url('/pages/what-army-offers-you') }}">What The Army Offers You {!! $nb('what-army-offers-you') !!}</a></li>
+                                <li><a href="{{ url('/pages/service-benefits') }}">Service Benefits {!! $nb('service-benefits') !!}</a></li>
+                                <li><a href="{{ url('/pages/rules-and-regulations') }}">Rules &amp; Regulations {!! $nb('rules-and-regulations') !!}</a></li>
+                                <li><a href="{{ url('/pages/ta-policies') }}">TA Policies {!! $nb('ta-policies') !!}</a></li>
                             </ul>
                         </div>
                         <div class="mega-col">
                             <div class="mega-title">TA Command Contacts</div>
                             <ul>
-                                <li><a href="{{ url('/pages/ta-command-contacts') }}"{!! $cur('contacts') !!}>TA Command Contacts <x-new-badge :until="$pageNew('ta-command-contacts')" /></a></li>
+                                <li><a href="{{ url('/pages/ta-command-contacts') }}"{!! $cur('contacts') !!}>TA Command Contacts {!! $nb('ta-command-contacts') !!}</a></li>
                             </ul>
                         </div>
                     </div>
                 </li>
 
                 {{-- 3. TA GD/JCO ENTRY (direct link) --}}
-                <li><a href="{{ url('/pages/join-as-jawan') }}">TA GD / JCO Entry <x-new-badge :until="$pageNew('join-as-jawan')" /></a></li>
+                <li><a href="{{ url('/pages/join-as-jawan') }}">TA GD / JCO Entry {!! $nb('join-as-jawan') !!}</a></li>
 
                 {{-- 4. JOIN AS AN OFFICER (mega-menu: Civilian · SSB · Ex-Service) --}}
                 <li class="has-dropdown has-mega">
                     <button type="button" class="nav-trigger" aria-expanded="false" aria-haspopup="true">
-                        Join As An Officer <span class="caret" aria-hidden="true">▾</span>
+                        Join As An Officer {!! $nb('top-officer') !!} <span class="caret" aria-hidden="true">▾</span>
                     </button>
                     <div class="dropdown mega mega-3" role="menu">
                         <div class="mega-col">
                             <div class="mega-title">For Civilian Candidates</div>
                             <ul>
-                                <li><a href="{{ url('/pages/officer-civilian-candidates') }}">Civilian Candidates <x-new-badge :until="$pageNew('officer-civilian-candidates')" /></a></li>
-                                <li><a href="{{ url('/pages/officer-syllabus') }}">Syllabus &amp; Exam Pattern <x-new-badge :until="$pageNew('officer-syllabus')" /></a></li>
-                                <li><a href="{{ route('prep.previous') }}">Previous Solved Papers</a></li>
-                                <li><a href="{{ route('prep.practice') }}">Practice Papers</a></li>
-                                <li><a href="{{ route('study.login') }}">Study Material</a></li>
-                                <li><a href="{{ url('/pages/medical-examination') }}">Medical Examination <x-new-badge :until="$pageNew('medical-examination')" /></a></li>
-                                <li><a href="{{ url('/pages/officer-training') }}">Training <x-new-badge :until="$pageNew('officer-training')" /></a></li>
+                                <li><a href="{{ url('/pages/officer-civilian-candidates') }}">Civilian Candidates {!! $nb('officer-civilian-candidates') !!}</a></li>
+                                <li><a href="{{ url('/pages/officer-syllabus') }}">Syllabus &amp; Exam Pattern {!! $nb('officer-syllabus') !!}</a></li>
+                                <li><a href="{{ route('prep.previous') }}">Previous Solved Papers {!! $nb('prev-papers') !!}</a></li>
+                                <li><a href="{{ route('prep.practice') }}">Practice Papers {!! $nb('practice-papers') !!}</a></li>
+                                <li><a href="{{ route('study.login') }}">Study Material {!! $nb('sub-study') !!}</a></li>
+                                <li><a href="{{ url('/pages/medical-examination') }}">Medical Examination {!! $nb('medical-examination') !!}</a></li>
+                                <li><a href="{{ url('/pages/officer-training') }}">Training {!! $nb('officer-training') !!}</a></li>
                             </ul>
                         </div>
                         <div class="mega-col">
                             <div class="mega-title">Service Selection Board (SSB)</div>
                             <ul>
-                                <li><a href="{{ url('/pages/ssb-selection-center-information') }}">SSB Centres <x-new-badge :until="$pageNew('ssb-selection-center-information')" /></a></li>
-                                <li><a href="{{ url('/pages/ssb-interview-instructions') }}">SSB Interview Instructions <x-new-badge :until="$pageNew('ssb-interview-instructions')" /></a></li>
-                                <li><a href="{{ url('/pages/ssb-5-days-video') }}">SSB Videos <x-new-badge :until="$pageNew('ssb-5-days-video')" /></a></li>
+                                <li><a href="{{ url('/pages/ssb-selection-center-information') }}">SSB Centres {!! $nb('ssb-selection-center-information') !!}</a></li>
+                                <li><a href="{{ url('/pages/ssb-interview-instructions') }}">SSB Interview Instructions {!! $nb('ssb-interview-instructions') !!}</a></li>
+                                <li><a href="{{ url('/pages/ssb-5-days-video') }}">SSB Videos {!! $nb('ssb-5-days-video') !!}</a></li>
                             </ul>
                         </div>
                         <div class="mega-col">
                             <div class="mega-title">For Ex-Service Officers</div>
                             <ul>
-                                <li><a href="{{ url('/pages/officer-ex-service') }}">Ex-Service Officers <x-new-badge :until="$pageNew('officer-ex-service')" /></a></li>
+                                <li><a href="{{ url('/pages/officer-ex-service') }}">Ex-Service Officers {!! $nb('officer-ex-service') !!}</a></li>
                             </ul>
                         </div>
                     </div>
@@ -109,29 +115,26 @@
                 {{-- 5. SMS ALERT (dropdown) --}}
                 <li class="has-dropdown">
                     <button type="button" class="nav-trigger" aria-expanded="false" aria-haspopup="true">
-                        SMS Alerts <span class="caret" aria-hidden="true">▾</span>
+                        SMS Alerts {!! $nb('top-sms') !!} <span class="caret" aria-hidden="true">▾</span>
                     </button>
                     <ul class="dropdown" role="menu">
                         <li class="dropdown-group">For Further Notification / Results</li>
-                        <li><a href="{{ route('alerts.gd') }}">For GD / JCO</a></li>
-                        <li><a href="{{ route('alerts.officer') }}">For Officer Entry</a></li>
+                        <li><a href="{{ route('alerts.gd') }}">For GD / JCO {!! $nb('sms-gd') !!}</a></li>
+                        <li><a href="{{ route('alerts.officer') }}">For Officer Entry {!! $nb('sms-officer') !!}</a></li>
                         <li class="dropdown-sep" aria-hidden="true"></li>
-                        <li><a href="{{ route('result.form') }}">Result Notification Registration</a></li>
+                        <li><a href="{{ route('result.form') }}">Result Notification Registration {!! $nb('sms-result') !!}</a></li>
                     </ul>
                 </li>
 
                 {{-- 6. WHAT'S NEW (direct link) --}}
                 <li>
                     <a href="{{ route('downloads.index') }}">
-                        What's New
-                        @if ($downloadsHasNew)
-                            <span class="nav-new" aria-label="New items available"><i>N</i><i>E</i><i>W</i></span>
-                        @endif
+                        What's New {!! $nb('top-whatsnew', $downloadsHasNew) !!}
                     </a>
                 </li>
 
                 {{-- 7. STUDY MATERIAL (direct link) --}}
-                <li><a href="{{ route('study.login') }}">Study Material</a></li>
+                <li><a href="{{ route('study.login') }}">Study Material {!! $nb('top-study') !!}</a></li>
             </ul>
         </nav>
 
@@ -142,8 +145,8 @@
         </div>
     </div>
     <nav class="mobile-quick" aria-label="Quick links">
-        <a href="{{ url('/pages/officer-civilian-candidates') }}">Join As An Officer</a>
-        <a href="{{ route('alerts.officer') }}">SMS Alerts</a>
-        <a href="{{ route('downloads.index') }}">What's New @if ($downloadsHasNew)<span class="nav-new" aria-label="New items available"><i>N</i><i>E</i><i>W</i></span>@endif</a>
+        <a href="{{ url('/pages/officer-civilian-candidates') }}">Join As An Officer {!! $nb('top-officer') !!}</a>
+        <a href="{{ route('alerts.officer') }}">SMS Alerts {!! $nb('top-sms') !!}</a>
+        <a href="{{ route('downloads.index') }}">What's New {!! $nb('top-whatsnew', $downloadsHasNew) !!}</a>
     </nav>
 </header>
