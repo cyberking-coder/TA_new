@@ -36,12 +36,7 @@ class PageForm
                             ->label('Page title')
                             ->required()
                             ->maxLength(200)
-                            ->live(onBlur: true)
-                            ->afterStateUpdated(function ($state, $get, $set, $record) {
-                                if (! $record && blank($get('slug'))) {
-                                    $set('slug', Str::slug((string) $state));
-                                }
-                            }),
+                            ->helperText(fn ($record) => $record ? 'Web address: /pages/'.$record->slug : 'The web address is made from the title automatically.'),
                         TextInput::make('menu_label')
                             ->label('Menu name')
                             ->maxLength(80)
@@ -72,6 +67,13 @@ class PageForm
                             ->required()
                             ->default('published')
                             ->native(false),
+                        Select::make('pdf_id')
+                            ->label('PDF download on this page (optional)')
+                            ->relationship('pdf', 'title')
+                            ->searchable()
+                            ->preload()
+                            ->nullable()
+                            ->placeholder('None'),
                     ]),
 
                 Html::make(fn ($record) => new HtmlString(
@@ -86,7 +88,7 @@ class PageForm
 
                 Section::make('Contact Us page content')
                     ->description('Edit the command boxes, the three topic tabs and the book-support links shown on the Contact Us page. Save to publish.')
-                    ->visible(fn ($get) => $get('slug') === 'contact-us')
+                    ->visible(fn ($record) => $record?->slug === 'contact-us')
                     ->statePath('contact')
                     ->dehydrated(false)
                     ->columnSpanFull()
@@ -118,8 +120,8 @@ class PageForm
                     ]),
                 RichEditor::make('body')
                     ->label('Page content')
-                    ->visible(fn ($record, $get) => $get('slug') !== 'contact-us' && ! self::usesOnPageEditor($record))
-                    ->required(fn ($record, $get) => $get('slug') !== 'contact-us' && ! self::usesOnPageEditor($record))
+                    ->visible(fn ($record, $get) => $record?->slug !== 'contact-us' && ! self::usesOnPageEditor($record))
+                    ->required(fn ($record, $get) => $record?->slug !== 'contact-us' && ! self::usesOnPageEditor($record))
                     ->columnSpanFull()
                     ->toolbarButtons([
                         'bold', 'italic', 'underline', 'textColor', 'highlight', 'link',
@@ -138,40 +140,6 @@ class PageForm
                     ->fileAttachmentsDirectory('page-attachments')
                     ->fileAttachmentsVisibility('public'),
 
-                Section::make('More options')
-                    ->description('Web address, PDF download and Google text. Usually no need to change.')
-                    ->collapsed()
-                    ->columns(2)
-                    ->columnSpanFull()
-                    ->schema([
-                        TextInput::make('slug')
-                            ->label('Web address')
-                            ->prefix('/pages/')
-                            ->required()
-                            ->maxLength(200)
-                            ->alphaDash()
-                            ->unique(table: 'pages', column: 'slug', ignoreRecord: true)
-                            ->disabled(fn ($record) => $record && DesignedPage::exists($record->slug))
-                            ->dehydrated()
-                            ->helperText(fn ($record) => $record && DesignedPage::exists($record->slug)
-                                ? 'Fixed for designed pages.'
-                                : 'Lowercase letters, numbers and hyphens.'),
-                        Select::make('pdf_id')
-                            ->label('PDF download on this page')
-                            ->relationship('pdf', 'title')
-                            ->searchable()
-                            ->preload()
-                            ->nullable()
-                            ->placeholder('None'),
-                        TextInput::make('seo_title')
-                            ->label('Google title')
-                            ->maxLength(70)
-                            ->placeholder('Same as page title'),
-                        Textarea::make('seo_description')
-                            ->label('Google description')
-                            ->rows(2)
-                            ->maxLength(160),
-                    ]),
             ]);
     }
 }

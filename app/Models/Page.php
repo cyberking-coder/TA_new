@@ -23,11 +23,27 @@ class Page extends Model
                 \Illuminate\Support\Facades\Cache::forget($key);
             }
         };
-        static::saved($flush);
+        static::saving(function (Page $page) {
+            if (blank($page->slug)) {
+                $page->slug = \App\Support\Seo::uniqueSlug((string) $page->title, $page->id);
+            }
+            // Keep the Google description in step with the content, unless someone wrote their own.
+            $previousAuto = $page->exists
+                ? \App\Support\Seo::description((new Page)->forceFill($page->getOriginal()))
+                : null;
+            if (blank($page->seo_description) || $page->seo_description === $previousAuto) {
+                $page->seo_description = \App\Support\Seo::description($page);
+            }
+            // Google title = page title (the site name is added on the page itself).
+            if (filled($page->seo_title) && $page->exists && $page->seo_title === $page->getOriginal('title')) {
+                $page->seo_title = null;
+            }
+        });
+                static::saved($flush);
         static::deleted($flush);
     }
 
-        protected $casts = ['published_at' => 'datetime', 'new_until' => 'datetime'];
+    protected $casts = ['published_at' => 'datetime', 'new_until' => 'datetime'];
 
     public const STATUS_DRAFT     = 'draft';
     public const STATUS_PUBLISHED = 'published';

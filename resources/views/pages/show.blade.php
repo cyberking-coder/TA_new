@@ -1,7 +1,6 @@
 @extends('layouts.public', [
     'title'       => ($page->seo_title ?: $page->title).' | Territorial Army Field Guide',
-    'description' => $page->seo_description
-        ?: \Illuminate\Support\Str::limit(trim(strip_tags((string) $page->body)), 155),
+    'description' => $page->seo_description ?: \App\Support\Seo::description($page),
 ])
 
 @php
@@ -64,7 +63,8 @@
                 @foreach ($trail as $p)<a href="{{ url('/pages/'.$p->slug) }}">{{ $p->menu_label ?: $p->title }}</a> / @endforeach
                 {{ $page->title }}</div>
             <h1>{{ $page->title }}</h1>
-            @if ($page->seo_description)
+            {{-- Show a hand-written summary as the intro; an automatic one would only repeat the first lines. --}}
+            @if ($page->seo_description && $page->seo_description !== \App\Support\Seo::description($page))
                 <p>{{ $page->seo_description }}</p>
             @endif
         </div>
