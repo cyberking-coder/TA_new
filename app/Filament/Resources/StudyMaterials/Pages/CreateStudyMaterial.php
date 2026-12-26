@@ -13,6 +13,17 @@ class CreateStudyMaterial extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        if ($pdfId = \App\Filament\Resources\StudyMaterials\Schemas\StudyMaterialForm::storeUpload($this->data, (string) ($data['title'] ?? 'Study material'))) {
+            $data['pdf_id'] = $pdfId;
+        }
+        if (empty($data['pdf_id'])) {
+            if ($this->record?->pdf_id) {
+                $data['pdf_id'] = $this->record->pdf_id;
+            } else {
+                throw \Illuminate\Validation\ValidationException::withMessages(['data._pdf_upload' => 'Please upload a PDF.']);
+            }
+        }
+
         // Auto-fill slug from title; ensure uniqueness by appending -2, -3 ...
         $base = Str::slug((string) ($data['title'] ?? 'study-material'));
         $slug = $base;

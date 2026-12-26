@@ -27,33 +27,26 @@ class StudyMaterialForm
                     ->placeholder('Optional. A line or two that explains what this material covers.')
                     ->columnSpanFull(),
 
+                FileUpload::make('_pdf_upload')
+                    ->label('Upload PDF')
+                    ->disk('public')
+                    ->directory('pdfs')
+                    ->acceptedFileTypes(['application/pdf'])
+                    ->rules(['file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:'.(25 * 1024)])
+                    ->maxSize(25 * 1024)
+                    ->dehydrated(false)
+                    ->required(fn ($get, $record) => blank($get('pdf_id')) && ! $record)
+                    ->helperText(fn ($record) => $record
+                        ? 'Upload a new file only if you want to replace the current PDF.'
+                        : 'Drag the PDF here or click Browse (max 25 MB).')
+                    ->columnSpanFull(),
+
                 Select::make('pdf_id')
-                    ->relationship('pdf', 'title')
-                    ->required()
+                    ->relationship('pdf', 'title', fn ($query) => $query->where('category', Pdf::CATEGORY_STUDY_MATERIAL))
                     ->searchable()
                     ->preload()
-                    ->label('PDF file')
-                    ->helperText('Pick an uploaded PDF, or click + to upload a new one right here.')
-                    ->createOptionForm([
-                        TextInput::make('title')->label('PDF title')->required()->maxLength(200),
-                        FileUpload::make('path')
-                            ->label('PDF file')
-                            ->required()
-                            ->disk('public')
-                            ->directory('pdfs')
-                            ->acceptedFileTypes(['application/pdf'])
-                            ->rules(['file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:'.(25 * 1024)])
-                            ->maxSize(25 * 1024),
-                    ])
-                    ->createOptionUsing(fn (array $data) => Pdf::create([
-                        'title'          => $data['title'],
-                        'download_label' => $data['title'],
-                        'path'           => $data['path'],
-                        'disk'           => Pdf::DISK_PRIVATE,
-                        'category'       => Pdf::CATEGORY_STUDY_MATERIAL,
-                        'mime'           => 'application/pdf',
-                        'uploaded_by'    => auth()->id(),
-                    ])->getKey()),
+                    ->label(fn ($record) => $record ? 'Current PDF' : 'Or pick an already uploaded PDF (optional)')
+                    ->columnSpanFull(),
 
                 Select::make('book_edition_id')
                     ->relationship('bookEdition', 'id')
@@ -76,5 +69,28 @@ class StudyMaterialForm
                     ),
             ])
             ->columns(2);
+    }
+
+    // Turns an uploaded file from the form into a study-material PDF record.
+    public static function storeUpload(array $formState, string $title): ?int
+    {
+        $path = $formState['_pdf_upload'] ?? null;
+        if (is_array($path)) {
+            $path = reset($path) ?: null;
+        }
+        if (blank($path)) {
+            return null;
+        }
+
+        return Pdf::create([
+            'title'          => $title,
+            'download_label' => $title,
+            'path'           => $path,
+            'disk'           => Pdf::DISK_PRIVATE,
+            'category'       => Pdf::CATEGORY_STUDY_MATERIAL,
+            'mime'           => 'application/pdf',
+            'size_bytes'     => (int) (\Illuminate\Support\Facades\Storage::disk('public')->size($path) ?: 0),
+            'uploaded_by'    => auth()->id(),
+        ])->getKey();
     }
 }

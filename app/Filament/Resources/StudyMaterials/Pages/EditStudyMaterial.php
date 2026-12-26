@@ -20,6 +20,17 @@ class EditStudyMaterial extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        if ($pdfId = \App\Filament\Resources\StudyMaterials\Schemas\StudyMaterialForm::storeUpload($this->data, (string) ($data['title'] ?? 'Study material'))) {
+            $data['pdf_id'] = $pdfId;
+        }
+        if (empty($data['pdf_id'])) {
+            if ($this->record?->pdf_id) {
+                $data['pdf_id'] = $this->record->pdf_id;
+            } else {
+                throw \Illuminate\Validation\ValidationException::withMessages(['data._pdf_upload' => 'Please upload a PDF.']);
+            }
+        }
+
         // Set published_at the first time we publish; clear it when unpublished.
         $isPublished = ($data['status'] ?? null) === StudyMaterial::STATUS_PUBLISHED;
         if ($isPublished && empty($this->record->published_at)) {

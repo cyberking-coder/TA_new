@@ -58,11 +58,6 @@ class AdminPanelProvider extends PanelProvider
                     ->icon('heroicon-o-academic-cap')
                     ->url(fn () => \App\Filament\Resources\StudyMaterials\StudyMaterialResource::getUrl('index'))
                     ->isActiveWhen(fn () => request()->routeIs('filament.admin.resources.study-materials.index', 'filament.admin.resources.study-materials.edit')),
-                \Filament\Navigation\NavigationItem::make('Upload Study Material PDF')
-                    ->group('Study Material')->sort(3)
-                    ->icon('heroicon-o-arrow-up-tray')
-                    ->url(fn () => \App\Filament\Resources\Pdfs\PdfResource::getUrl('create', ['category' => \App\Models\Pdf::CATEGORY_STUDY_MATERIAL]))
-                    ->isActiveWhen(fn () => request()->routeIs('filament.admin.resources.pdfs.create') && request()->query('category') === \App\Models\Pdf::CATEGORY_STUDY_MATERIAL),
                 \Filament\Navigation\NavigationItem::make('Study Material PDFs')
                     ->group('Study Material')->sort(4)
                     ->icon('heroicon-o-document-text')

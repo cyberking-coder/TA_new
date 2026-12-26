@@ -17,8 +17,10 @@ class ListPdfs extends ListRecords
     {
         return [
             CreateAction::make()
-                ->label(fn () => $this->activeTab === Pdf::CATEGORY_STUDY_MATERIAL ? 'Upload study material PDF' : 'New PDF')
-                ->url(fn () => PdfResource::getUrl('create', array_filter(['category' => in_array($this->activeTab, array_keys(Pdf::categoryOptions()), true) ? $this->activeTab : null]))),
+                ->label(fn () => $this->activeTab === Pdf::CATEGORY_STUDY_MATERIAL ? 'Add study material' : 'New PDF')
+                ->url(fn () => $this->activeTab === Pdf::CATEGORY_STUDY_MATERIAL
+                    ? \App\Filament\Resources\StudyMaterials\StudyMaterialResource::getUrl('create')
+                    : PdfResource::getUrl('create', array_filter(['category' => in_array($this->activeTab, array_keys(Pdf::categoryOptions()), true) ? $this->activeTab : null]))),
         ];
     }
 
