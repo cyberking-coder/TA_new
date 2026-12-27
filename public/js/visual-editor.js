@@ -74,6 +74,10 @@
         '<button type="button" data-align="center" title="Centre">' + alignIcon('center') + '</button>' +
         '<button type="button" data-align="right" title="Align right">' + alignIcon('right') + '</button>' +
       '</span>' +
+      '<span class="ve-group" title="Add new text">' +
+        '<button type="button" data-add="p" title="Add a paragraph below the text you clicked">+ Add text</button>' +
+        '<button type="button" data-add="h2" title="Add a heading below the text you clicked">+ Add heading</button>' +
+      '</span>' +
       '<button type="button" data-act="link" disabled title="Click a link first">Change link</button>' +
       '<button type="button" data-cmd="undo" title="Undo">↶ Undo</button>' +
     '</div>' +
@@ -87,6 +91,7 @@
   document.body.classList.add('ve-on');
 
   var statusEl = bar.querySelector('.ve-status');
+  setTimeout(checkEmpty, 0);
   var linkBtn = bar.querySelector('[data-act="link"]');
   var lastLink = null;
 
@@ -98,6 +103,7 @@
     if (b.dataset.color) { document.execCommand('styleWithCSS', false, true); document.execCommand('foreColor', false, b.dataset.color); setDirty(true); }
     if (b.dataset.size !== undefined) resize(parseInt(b.dataset.size, 10));
     if (b.dataset.align) align(b.dataset.align);
+    if (b.dataset.add) addText(b.dataset.add);
     if (b.dataset.act === 'save') save();
     if (b.dataset.act === 'reset') reset();
     if (b.dataset.act === 'link' && lastLink) {
@@ -164,6 +170,51 @@
     setDirty(true);
   }
 
+  /* ---------- add new text ---------- */
+  function isInline(el) { return /^(inline|inline-block|contents)$/.test(getComputedStyle(el).display); }
+  function addText(tag) {
+    var el = document.createElement(tag);
+    el.textContent = tag === 'p' ? 'Type your text here' : 'Your heading';
+    var anchor = currentBlock();
+    if (anchor) {
+      // Put it after the block that holds the clicked text (not inside a link, list item or table cell).
+      while (anchor.parentElement && anchor.parentElement !== region && (isInline(anchor) || /^(LI|DT|DD|TD|TH|A|SUMMARY)$/.test(anchor.tagName))) anchor = anchor.parentElement;
+      if (anchor.tagName === 'LI') anchor = anchor.parentElement;
+      anchor.parentNode.insertBefore(el, anchor.nextSibling);
+    } else {
+      // Nothing clicked (or the page is empty): add at the end, in the page's normal width.
+      var holder = region.querySelector('.ve-added');
+      if (!holder) {
+        holder = document.createElement(C.mode === 'body' ? 'div' : 'section');
+        holder.className = C.mode === 'body' ? 've-added' : 'frame ve-added';
+        var firstScript = Array.prototype.find.call(region.children, function (c) { return c.tagName === 'SCRIPT'; });
+        region.insertBefore(holder, firstScript || null);
+      }
+      holder.appendChild(el);
+    }
+    el.setAttribute('data-ve-edit', ''); el.setAttribute('contenteditable', 'true'); el.setAttribute('spellcheck', 'true');
+    el.focus();
+    var r = document.createRange(); r.selectNodeContents(el);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    lastBlock = el;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    checkEmpty(); setDirty(true);
+  }
+  // When everything has been removed, show a big "add text" box in its place (never saved).
+  var emptyBox = null;
+  function checkEmpty() {
+    var has = region.querySelector('[data-ve-edit]');
+    if (has && emptyBox) { emptyBox.remove(); emptyBox = null; }
+    if (!has && !emptyBox) {
+      emptyBox = document.createElement('button');
+      emptyBox.type = 'button'; emptyBox.className = 've-empty';
+      emptyBox.innerHTML = '<strong>+ Click here to add text</strong><span>Everything on this part of the page has been removed. Add a heading or text here.</span>';
+      emptyBox.addEventListener('click', function () { lastBlock = null; addText('p'); });
+      var firstScript = Array.prototype.find.call(region.children, function (c) { return c.tagName === 'SCRIPT'; });
+      region.insertBefore(emptyBox, firstScript || null);
+    }
+  }
+
   function updateLinkBtn() {
     var sel = window.getSelection();
     var node = sel && sel.anchorNode ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement) : null;
@@ -175,6 +226,7 @@
   /* ---------- box controls ---------- */
   function isItem(el) {
     if (!el || el === region || !region.contains(el) || inKeep(el)) return false;
+    if (el.classList.contains('ve-empty')) return false;
     var t = el.tagName;
     // On text pages every paragraph, heading, list or image block can be copied/moved/removed.
     if (C.mode === 'body' && el.parentElement === region) return true;
@@ -223,6 +275,8 @@
       if (!window.confirm('Remove this box?')) return;
       el.parentNode.removeChild(el);
       box.style.display = 'none'; current = null;
+      if (lastBlock && !document.contains(lastBlock)) lastBlock = null;
+      checkEmpty();
     } else if (b.dataset.b === 'up' && el.previousElementSibling) {
       el.parentNode.insertBefore(el, el.previousElementSibling); show(el);
     } else if (b.dataset.b === 'down' && el.nextElementSibling) {
@@ -234,7 +288,7 @@
   /* ---------- save / reset ---------- */
   function cleanHtml() {
     var copy = region.cloneNode(true);
-    copy.querySelectorAll('script').forEach(function (s) { s.remove(); });
+    copy.querySelectorAll('script, .ve-empty').forEach(function (s) { s.remove(); });
     copy.querySelectorAll('[data-ve-edit]').forEach(function (el) {
       el.removeAttribute('data-ve-edit'); el.removeAttribute('contenteditable'); el.removeAttribute('spellcheck');
     });
