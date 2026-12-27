@@ -48,7 +48,7 @@
     {{-- ── Hero: cover + buy box ─────────────────────────────────── --}}
     <section class="frame bk-hero">
         <div class="bk-media">
-            <div class="bk-cover-stage">
+            <div class="bk-cover-stage" data-ve-keep="cover">
                 @if (!empty($book['cover_url']))
                     <img class="bk-cover-img" src="{{ $book['cover_url'] }}" alt="Cover of {{ $book['title'] }}" loading="eager" width="420" height="600">
                 @else
@@ -68,6 +68,7 @@
             <h1 class="bk-title">{{ $book['title'] }}</h1>
             <p class="bk-byline">by <strong>{{ $book['author'] }}</strong>@if ($edition) <span aria-hidden="true">·</span> {{ $edition }} edition @endif</p>
 
+            <div data-ve-keep="rating">
             @if ($count)
                 <a class="bk-rating-link" href="#reviews">
                     @if ($rated)
@@ -80,11 +81,13 @@
                 </a>
             @endif
 
+            </div>
+
             @if ($summary)
                 <p class="bk-summary">{{ $summary }}</p>
             @endif
 
-            <div class="bk-buybox" id="buy">
+            <div class="bk-buybox" id="buy" data-ve-keep="buy">
                 <div class="bk-price-row">
                     <div>
                         <span class="bk-price">&#8377;{{ number_format($price) }}</span>
@@ -119,7 +122,8 @@
     </section>
 
     {{-- ── What you get ──────────────────────────────────────────── --}}
-    <section class="bk-band">
+    @if (!empty($book['included']))
+    <section class="bk-band" data-ve-box>
         <div class="frame">
             <h2 class="bk-h2">What you get</h2>
             <div class="bk-features">
@@ -134,26 +138,32 @@
             </div>
         </div>
     </section>
+    @endif
 
     {{-- ── About + details ───────────────────────────────────────── --}}
     <section class="frame bk-split">
-        <div class="bk-about">
+        <div class="bk-about" data-ve-box>
             <h2 class="bk-h2">About this book</h2>
+            {{-- Description is edited in Admin → Books (stays live). --}}
+            <div data-ve-keep="description">
             @if (!empty($book['description']))
                 <div class="bk-prose">{!! $book['description'] !!}</div>
             @endif
+            </div>
 
+            @if (!empty($book['why']))
             <h3 class="bk-h3">Why candidates choose it</h3>
             <ul class="bk-why">
                 @foreach ($book['why'] ?? [] as $w)
                     <li>{!! $svg('shield') !!}<span><strong>{{ $w['title'] }}</strong>{{ $w['body'] }}</span></li>
                 @endforeach
             </ul>
+            @endif
         </div>
 
-        <aside class="bk-details">
+        <aside class="bk-details" data-ve-box>
             <h2 class="bk-h2">Book details</h2>
-            <dl class="bk-specs">
+            <dl class="bk-specs" data-ve-keep="specs">
                 @foreach ($book['specs'] ?? [] as $k => $v)
                     <div><dt>{{ $k }}</dt><dd>{{ $v }}</dd></div>
                 @endforeach
@@ -162,20 +172,23 @@
                 {!! $svg('truck') !!}
                 <p><strong>Delivery &amp; study access</strong>{{ $book['delivery_blurb'] ?? '' }}</p>
             </div>
+            <div data-ve-keep="buyernote">
             @if (!empty($book['buyer_pdf']))
                 <p class="bk-note">Already bought it? Open your PDFs in <a href="{{ route('study.login') }}">Study Material</a>.</p>
             @endif
+            </div>
         </aside>
     </section>
 
     {{-- ── Reviews ───────────────────────────────────────────────── --}}
-    <section class="bk-band bk-reviews" id="reviews">
+    <section class="bk-band bk-reviews" id="reviews" data-ve-box>
         <div class="frame">
             <div class="bk-reviews-head">
                 <h2 class="bk-h2">Reader reviews</h2>
                 <a class="bk-btn bk-btn--ghost bk-btn--sm" href="{{ route('reviews.form', $book['slug']) }}">Write a review</a>
             </div>
 
+            <div data-ve-keep="reviews">
             @if ($count)
                 <div class="bk-reviews-layout{{ $rated ? '' : ' bk-reviews-layout--plain' }}">
                     @if ($rated)
@@ -219,12 +232,13 @@
                     <a class="bk-btn bk-btn--primary bk-btn--sm" href="{{ route('reviews.form', $book['slug']) }}">Write the first review</a>
                 </div>
             @endif
+            </div>
             <p class="bk-note">Every review is checked by our team before it appears.</p>
         </div>
     </section>
 
     {{-- ── Mobile sticky buy bar ─────────────────────────────────── --}}
-    <div class="bk-sticky" data-bk-sticky hidden>
+    <div class="bk-sticky" data-bk-sticky hidden data-ve-keep="sticky">
         <div>
             <strong>&#8377;{{ number_format($price) }}</strong>
             <small>{{ $shipping > 0 ? '+ ₹'.number_format($shipping).' shipping' : 'Free shipping' }}</small>

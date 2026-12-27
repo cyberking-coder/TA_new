@@ -28,6 +28,14 @@ class BookController extends Controller
             ]);
         }
 
+        return response(self::renderPage($book));
+    }
+
+    // The book page as HTML, with any text the admin edited on the page swapped in.
+    public static function renderPage(Book $book, bool $forEditor = false): string
+    {
+        $book->loadMissing('editions', 'reviews');
+
         $edition = $book->defaultEdition();
         $priceInr = $edition ? intdiv($edition->price_paise, 100) : 0;
 
@@ -101,18 +109,20 @@ class BookController extends Controller
             'buyer_pdf' => $book->pdf && $book->pdf_access === \App\Support\BookPdf::ACCESS_BUYERS,
         ];
 
-        return view('books.show', [
+        $html = view('books.show', [
             'title' => $book->title.' — Edition '.$viewBook['edition'].' — Territorial Army exam guide',
             'description' => $book->title.' — Edition '.$viewBook['edition'].'. Visible INR price, delivery, study-access terms and moderated reviews.',
-            'canonical' => url()->current(),
+            'canonical' => route('books.show', $book->slug),
             'book' => $viewBook,
-            'jsonLd' => self::productJsonLd($book->title, $viewBook['edition'], $priceInr, url()->current())
+            'jsonLd' => self::productJsonLd($book->title, $viewBook['edition'], $priceInr, route('books.show', $book->slug))
                 + ($ratingCount ? ['aggregateRating' => [
                     '@type' => 'AggregateRating',
                     'ratingValue' => (string) $ratingAvg,
                     'reviewCount' => $ratingCount,
                 ]] : []),
-        ]);
+        ])->render();
+
+        return \App\Support\VisualPage::apply($html, $book->designed_html, $forEditor);
     }
 
     private static function productJsonLd(string $title, string $edition, int $priceInr, string $url): array

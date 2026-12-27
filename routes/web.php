@@ -124,6 +124,12 @@ Route::post('/'.config('app.admin_path').'/pages/{id}/edit-on-page', [\App\Http\
     ->whereNumber('id')->middleware('throttle:60,1')->name('admin.pages.visual.save');
 Route::post('/'.config('app.admin_path').'/pages/{id}/edit-on-page/reset', [\App\Http\Controllers\VisualEditorController::class, 'reset'])
     ->whereNumber('id')->middleware('throttle:60,1')->name('admin.pages.visual.reset');
+Route::get('/'.config('app.admin_path').'/books/{id}/edit-on-page', [\App\Http\Controllers\BookVisualEditorController::class, 'show'])
+    ->whereNumber('id')->name('admin.books.visual');
+Route::post('/'.config('app.admin_path').'/books/{id}/edit-on-page', [\App\Http\Controllers\BookVisualEditorController::class, 'save'])
+    ->whereNumber('id')->middleware('throttle:60,1')->name('admin.books.visual.save');
+Route::post('/'.config('app.admin_path').'/books/{id}/edit-on-page/reset', [\App\Http\Controllers\BookVisualEditorController::class, 'reset'])
+    ->whereNumber('id')->middleware('throttle:60,1')->name('admin.books.visual.reset');
 Route::redirect('/submit_review', '/books/tac-examination-book/review', 301);
 
 // Static legacy content pages, served from the Pages model.

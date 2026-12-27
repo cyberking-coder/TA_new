@@ -35,6 +35,16 @@ class EditBook extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            \Filament\Actions\Action::make('edit_on_page')
+                ->label('Edit page content')
+                ->icon('heroicon-o-pencil-square')
+                ->url(fn () => route('admin.books.visual', $this->record->id)),
+            \Filament\Actions\Action::make('view_live')
+                ->label('View')
+                ->icon('heroicon-o-eye')
+                ->color('gray')
+                ->url(fn () => route('books.show', $this->record->slug))
+                ->openUrlInNewTab(),
             DeleteAction::make(),
         ];
     }
