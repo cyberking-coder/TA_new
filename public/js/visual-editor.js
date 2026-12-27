@@ -64,6 +64,16 @@
         }).join('') +
         '<button type="button" data-cmd="removeFormat" title="Remove colour / bold">A&#824;</button>' +
       '</span>' +
+      '<span class="ve-group" title="Text size">' +
+        '<button type="button" data-size="-1" title="Smaller text">A&minus;</button>' +
+        '<button type="button" data-size="0" title="Normal size">A</button>' +
+        '<button type="button" data-size="1" title="Bigger text">A+</button>' +
+      '</span>' +
+      '<span class="ve-group" title="Alignment">' +
+        '<button type="button" data-align="left" title="Align left">' + alignIcon('left') + '</button>' +
+        '<button type="button" data-align="center" title="Centre">' + alignIcon('center') + '</button>' +
+        '<button type="button" data-align="right" title="Align right">' + alignIcon('right') + '</button>' +
+      '</span>' +
       '<button type="button" data-act="link" disabled title="Click a link first">Change link</button>' +
       '<button type="button" data-cmd="undo" title="Undo">↶ Undo</button>' +
     '</div>' +
@@ -86,6 +96,8 @@
     if (!b) return;
     if (b.dataset.cmd) { document.execCommand('styleWithCSS', false, true); document.execCommand(b.dataset.cmd, false, null); setDirty(true); }
     if (b.dataset.color) { document.execCommand('styleWithCSS', false, true); document.execCommand('foreColor', false, b.dataset.color); setDirty(true); }
+    if (b.dataset.size !== undefined) resize(parseInt(b.dataset.size, 10));
+    if (b.dataset.align) align(b.dataset.align);
     if (b.dataset.act === 'save') save();
     if (b.dataset.act === 'reset') reset();
     if (b.dataset.act === 'link' && lastLink) {
@@ -93,6 +105,64 @@
       if (url !== null) { lastLink.setAttribute('href', url.trim()); setDirty(true); }
     }
   });
+
+  /* ---------- text size & alignment ---------- */
+  function alignIcon(side) {
+    var rows = side === 'left' ? [[3, 18], [3, 12], [3, 16]] : side === 'right' ? [[3, 18], [9, 12], [5, 16]] : [[3, 18], [6, 12], [4, 16]];
+    return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+      rows.map(function (r, i) { return '<line x1="' + r[0] + '" x2="' + (r[0] + r[1]) + '" y1="' + (6 + i * 6) + '" y2="' + (6 + i * 6) + '"/>'; }).join('') + '</svg>';
+  }
+  // The editable block the cursor is in (remembered, because clicking the toolbar must not lose it).
+  var lastBlock = null;
+  function currentBlock() {
+    var sel = window.getSelection();
+    var node = sel && sel.anchorNode ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement) : null;
+    var el = node && region.contains(node) ? node.closest('[data-ve-edit]') : null;
+    if (el) lastBlock = el;
+    return el || (lastBlock && document.contains(lastBlock) ? lastBlock : null);
+  }
+  document.addEventListener('selectionchange', currentBlock);
+  function px(el) { return parseFloat(getComputedStyle(el).fontSize) || 16; }
+  function emOf(el, targetPx) {
+    var parent = el.parentElement || region;
+    return (Math.round(targetPx / px(parent) * 100) / 100) + 'em';
+  }
+  function resize(step) {
+    var sel = window.getSelection(), block = currentBlock();
+    if (!block) { status('Click the text you want to resize first.', true); return; }
+    // Some words selected inside one block: size just those words.
+    if (step !== 0 && sel && !sel.isCollapsed && sel.rangeCount && block.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+      var range = sel.getRangeAt(0), span = document.createElement('span');
+      var basePx = px(range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement);
+      span.appendChild(range.extractContents());
+      range.insertNode(span);
+      span.style.fontSize = emOf(span, Math.round(basePx * (step > 0 ? 1.2 : 0.84)));
+      sel.removeAllRanges(); var r = document.createRange(); r.selectNodeContents(span); sel.addRange(r);
+      setDirty(true); return;
+    }
+    if (step === 0) {
+      block.style.fontSize = '';
+      block.querySelectorAll('[style*="font-size"]').forEach(function (n) { n.style.fontSize = ''; });
+    } else {
+      block.style.fontSize = '';
+      var now = px(block);
+      block.style.fontSize = emOf(block, Math.max(10, Math.round(now * (step > 0 ? 1.15 : 0.87))));
+    }
+    if (!block.getAttribute('style')) block.removeAttribute('style');
+    setDirty(true);
+  }
+  function align(side) {
+    var block = currentBlock();
+    if (!block) { status('Click the text you want to align first.', true); return; }
+    // text-align only works on block elements; climb from inline ones (links, bold…) to the nearest block.
+    var el = block;
+    while (el && el !== region && /^(inline|inline-block|contents)$/.test(getComputedStyle(el).display)) el = el.parentElement;
+    if (!el || el === region) el = block;
+    el.style.textAlign = side === 'left' ? '' : side;
+    if (side === 'left' && getComputedStyle(el).textAlign !== 'left' && getComputedStyle(el).textAlign !== 'start') el.style.textAlign = 'left';
+    if (!el.getAttribute('style')) el.removeAttribute('style');
+    setDirty(true);
+  }
 
   function updateLinkBtn() {
     var sel = window.getSelection();
