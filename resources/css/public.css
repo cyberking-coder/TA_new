@@ -2667,3 +2667,22 @@ header.site-header{background:var(--army) !important;border-top:3px solid var(--
   .hero-book-overlay-text{flex:0 0 auto}
   .hero-book-overlay-cover,.hero-book-overlay-jacket{width:92px}
 }
+
+/* ── Homepage hero: whole photo, never cropped, no green shading ──────
+   Any size of slider photo is scaled down to fit the photo area as it is
+   (object-fit:contain); the space around it is plain dark, not green. */
+.hero.has-image{background:#101210 !important}
+.hero.has-image::after{display:none !important}
+.hero.has-image > .hero-slider .hero-slide,
+.hero.has-image > .landscape{object-fit:contain !important;object-position:center center !important;transform:none !important}
+.hero-slide{transition:opacity 1.2s ease-in-out !important}
+@media (min-width:981px){
+  /* Photo area is the part left of the book box. */
+  .hero.has-image > .hero-slider,.hero.has-image > .landscape{right:min(320px,27vw);width:auto}
+  .hero.has-image:not(:has(.hero-book-overlay)) > .hero-slider,
+  .hero.has-image:not(:has(.hero-book-overlay)) > .landscape{right:0}
+}
+@media (max-width:980px){
+  .hero.has-image > .hero-slider,.hero.has-image > .landscape{background:#101210}
+  .hero.has-image > .hero-inner.hero-with-book{display:none}
+}

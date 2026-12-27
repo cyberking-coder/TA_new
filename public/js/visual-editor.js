@@ -178,6 +178,7 @@
     var el = document.createElement(tag);
     el.textContent = tag === 'p' ? 'Type your text here' : 'Your heading';
     el.setAttribute('data-ve-edit', ''); el.setAttribute('contenteditable', 'true'); el.setAttribute('spellcheck', 'true');
+    el.setAttribute('data-ve-box', ''); // so it can be moved / copied / removed like other boxes
     return el;
   }
   // Put `el` next to `ref` (before/after) so it takes a whole line, whatever layout the parent uses.
@@ -310,6 +311,8 @@
     if (C.mode === 'body' && el.parentElement === region) return true;
     // Whole sections marked by the template (e.g. "What you get" on the book page) can be removed too.
     if (el.hasAttribute('data-ve-box')) return true;
+    // Text added earlier with "+ Add text" (saved before it was marked as a box).
+    if (el.parentElement && el.parentElement.classList.contains('ve-added')) return true;
     if (t === 'ARTICLE' || t === 'LI' || t === 'TR' || (t === 'DIV' && el.parentElement && el.parentElement.tagName === 'DL')) return true;
     if (t === 'DIV' && el.className) {
       var same = 0, sibs = el.parentElement ? el.parentElement.children : [];
@@ -320,7 +323,8 @@
   }
   var box = document.createElement('div');
   box.className = 've-box';
-  box.innerHTML = '<button type="button" data-b="up" title="Move up">↑</button><button type="button" data-b="down" title="Move down">↓</button>' +
+  box.innerHTML = '<button type="button" data-b="drag" class="ve-drag" title="Hold and drag to move">✥ Drag</button>' +
+                  '<button type="button" data-b="up" title="Move up">↑</button><button type="button" data-b="down" title="Move down">↓</button>' +
                   '<button type="button" data-b="copy">+ Copy</button><button type="button" data-b="del" class="ve-del">✕ Remove</button>';
   document.body.appendChild(box);
   var current = null;
@@ -329,7 +333,13 @@
     if (placing) return;
     var el = e.target;
     while (el && el !== region && !isItem(el)) el = el.parentElement;
-    if (el && el !== region) show(el);
+    if (!el || el === region) return;
+    // Moving from a box up to its buttons crosses the box around it: keep the box you were on.
+    if (current && el !== current && el.contains(current) && document.contains(current)) {
+      var r = current.getBoundingClientRect();
+      if (e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY >= r.top - 44 && e.clientY <= r.bottom + 12) return;
+    }
+    show(el);
   });
   function show(el) {
     if (current) current.classList.remove('ve-item-hover');
@@ -340,7 +350,89 @@
     box.style.top = (window.scrollY + r.top - 30) + 'px';
     box.style.left = (window.scrollX + Math.max(4, r.right - box.offsetWidth)) + 'px';
   }
-  box.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  box.addEventListener('mousedown', function (e) {
+    e.preventDefault();
+    var b = e.target.closest('[data-b="drag"]');
+    if (b && current) startDrag(current, e);
+  });
+
+  /* ---------- drag a box with the mouse ---------- */
+  var dragging = null;
+  function startDrag(el, e) {
+    dragging = { el: el, ref: null, before: false };
+    el.classList.add('ve-dragging');
+    box.style.display = 'none';
+    document.body.classList.add('ve-placing');
+    status('Drag to the new place and let go. Press Esc to cancel.');
+    document.addEventListener('mousemove', onDrag, true);
+    document.addEventListener('mouseup', endDrag, true);
+    document.addEventListener('keydown', dragKey, true);
+    onDrag(e);
+  }
+  function rowDir(parent) {
+    var d = getComputedStyle(parent);
+    if (/grid/.test(d.display)) return d.gridTemplateColumns.split(' ').length > 1 ? 'x' : 'y';
+    if (/flex/.test(d.display)) return /column/.test(d.flexDirection) ? 'y' : 'x';
+    return 'y';
+  }
+  function onDrag(e) {
+    if (!dragging) return;
+    var el = dragging.el, ref = null, before = false, horiz = false;
+    var under = document.elementFromPoint(e.clientX, e.clientY);
+    // Over a neighbour in the same row/list: reorder within it (cards, list items…).
+    var sib = under;
+    while (sib && sib.parentElement !== el.parentElement) sib = sib.parentElement;
+    if (sib && sib !== el && region.contains(sib)) {
+      ref = sib; horiz = rowDir(el.parentElement) === 'x';
+    } else {
+      ref = targetAt(e.clientX, e.clientY);
+      if (ref && (ref === el || el.contains(ref))) ref = null;
+    }
+    dragging.ref = ref;
+    if (!ref) { guide.style.display = 'none'; return; }
+    var r = ref.getBoundingClientRect();
+    before = horiz ? e.clientX < r.left + r.width / 2 : e.clientY < r.top + r.height / 2;
+    dragging.before = before;
+    guide.style.display = 'block';
+    guide.querySelector('span').textContent = 'Drop here';
+    if (horiz) {
+      guide.style.width = '3px'; guide.style.height = r.height + 'px';
+      guide.style.left = (window.scrollX + (before ? r.left - 6 : r.right + 3)) + 'px';
+      guide.style.top = (window.scrollY + r.top) + 'px';
+    } else {
+      var pr = (ref.parentElement === region ? ref : ref.parentElement).getBoundingClientRect();
+      guide.style.height = '3px'; guide.style.width = pr.width + 'px';
+      guide.style.left = (window.scrollX + pr.left) + 'px';
+      guide.style.top = (window.scrollY + (before ? r.top - 4 : r.bottom + 2)) + 'px';
+    }
+  }
+  function finishDrag() {
+    document.removeEventListener('mousemove', onDrag, true);
+    document.removeEventListener('mouseup', endDrag, true);
+    document.removeEventListener('keydown', dragKey, true);
+    document.body.classList.remove('ve-placing');
+    guide.style.display = 'none'; guide.style.height = '3px';
+    guide.querySelector('span').textContent = 'Click to add here';
+    if (dragging) dragging.el.classList.remove('ve-dragging');
+    var d = dragging; dragging = null;
+    return d;
+  }
+  function endDrag(e) {
+    e.preventDefault();
+    var d = finishDrag();
+    status('');
+    if (!d || !d.ref) return;
+    var el = d.el, oldWrap = el.parentElement;
+    var node = el;
+    // Added text dropped between full-width bands: give it the page width again.
+    if (d.ref.parentNode === region && C.mode !== 'body' && /^(P|H2|H3)$/.test(el.tagName)) {
+      node = document.createElement('section'); node.className = 'frame ve-added'; node.appendChild(el);
+    }
+    d.ref.parentNode.insertBefore(node, d.before ? d.ref : d.ref.nextSibling);
+    if (oldWrap && oldWrap.classList.contains('ve-added') && !oldWrap.children.length) oldWrap.remove();
+    show(el); setDirty(true);
+  }
+  function dragKey(e) { if (e.key === 'Escape') { finishDrag(); status(''); } }
   box.addEventListener('click', function (e) {
     var b = e.target.closest('button');
     if (!b || !current) return;
@@ -352,7 +444,9 @@
       show(c);
     } else if (b.dataset.b === 'del') {
       if (!window.confirm('Remove this box?')) return;
+      var wrap = el.parentElement;
       el.parentNode.removeChild(el);
+      if (wrap && wrap.classList.contains('ve-added') && !wrap.children.length) wrap.remove();
       box.style.display = 'none'; current = null;
       if (lastBlock && !document.contains(lastBlock)) lastBlock = null;
       checkEmpty();

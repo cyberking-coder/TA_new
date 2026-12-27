@@ -91,10 +91,6 @@
             <div class="hero-copy">
                 {{-- Hero is photo-only; the heading stays for search engines and screen readers. --}}
                 <h1 class="sr-only">Territorial Army guide — entry routes, notices and exam preparation</h1>
-                <div class="hero-actions">
-                    <a class="button" href="{{ url('/pages/entry-routes') }}">Explore entry routes <span aria-hidden="true">→</span></a>
-                    <a class="underlink" href="{{ route('notices.index') }}">View notices</a>
-                </div>
             </div>
         </div>
 

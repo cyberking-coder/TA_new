@@ -30,3 +30,5 @@ body.ve-on{padding-bottom:84px}
 .ve-guide span{position:absolute;left:0;top:-24px;background:#3f8f2a;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:5px 8px;border-radius:5px;white-space:nowrap}
 body.ve-placing [data-ve-region], body.ve-placing [data-ve-region] *{cursor:copy !important}
 .ve-added{display:block}
+.ve-box .ve-drag{cursor:grab;background:#3f6b1f}.ve-box .ve-drag:hover{background:#4e8226}
+.ve-dragging{opacity:.45;outline:2px dashed #3f8f2a !important}
