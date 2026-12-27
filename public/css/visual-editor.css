@@ -1,7 +1,8 @@
 body.ve-on{padding-bottom:84px}
-[data-ve-edit]{outline:1px dashed transparent;outline-offset:3px;border-radius:2px;cursor:text;transition:outline-color .15s}
-[data-ve-region] [data-ve-edit]:hover{outline-color:rgba(200,90,0,.55)}
-[data-ve-region] [data-ve-edit]:focus{outline:2px solid #c85a00;background:rgba(255,241,168,.25)}
+/* Text keeps its real look while editing: only a faint dotted line shows where you are typing. */
+[data-ve-edit]{outline:1px dotted transparent;outline-offset:2px;cursor:text;transition:outline-color .15s}
+[data-ve-region] [data-ve-edit]:hover{outline-color:rgba(200,90,0,.35)}
+[data-ve-region] [data-ve-edit]:focus{outline:1px dotted rgba(200,90,0,.7);background:none;caret-color:#c85a00}
 .ve-item-hover{box-shadow:0 0 0 2px rgba(29,79,156,.45) !important}
 .ve-box{position:absolute;z-index:99998;display:none;gap:4px;padding:3px;background:#1f2a14;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .ve-box button{font:600 12px/1 system-ui,sans-serif;color:#fff;background:#3b4a26;border:0;border-radius:4px;padding:6px 8px;cursor:pointer}

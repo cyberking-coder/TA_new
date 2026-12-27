@@ -73,6 +73,7 @@
         '<button type="button" data-align="left" title="Align left">' + alignIcon('left') + '</button>' +
         '<button type="button" data-align="center" title="Centre">' + alignIcon('center') + '</button>' +
         '<button type="button" data-align="right" title="Align right">' + alignIcon('right') + '</button>' +
+        '<button type="button" data-align="justify" title="Justify (straight left and right edges)">' + alignIcon('justify') + '</button>' +
       '</span>' +
       '<span class="ve-group" title="Add new text">' +
         '<button type="button" data-add="p" title="Add a paragraph below the text you clicked">+ Add text</button>' +
@@ -114,7 +115,8 @@
 
   /* ---------- text size & alignment ---------- */
   function alignIcon(side) {
-    var rows = side === 'left' ? [[3, 18], [3, 12], [3, 16]] : side === 'right' ? [[3, 18], [9, 12], [5, 16]] : [[3, 18], [6, 12], [4, 16]];
+    var rows = side === 'left' ? [[3, 18], [3, 12], [3, 16]] : side === 'right' ? [[3, 18], [9, 12], [5, 16]]
+      : side === 'justify' ? [[3, 18], [3, 18], [3, 18]] : [[3, 18], [6, 12], [4, 16]];
     return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
       rows.map(function (r, i) { return '<line x1="' + r[0] + '" x2="' + (r[0] + r[1]) + '" y1="' + (6 + i * 6) + '" y2="' + (6 + i * 6) + '"/>'; }).join('') + '</svg>';
   }
