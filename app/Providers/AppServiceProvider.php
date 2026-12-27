@@ -12,7 +12,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // "throttle" rate limits can be paused with: php artisan security:hold on
+        $this->app->bind(\Illuminate\Routing\Middleware\ThrottleRequests::class, \App\Http\Middleware\HoldableThrottle::class);
     }
 
     public function boot(): void

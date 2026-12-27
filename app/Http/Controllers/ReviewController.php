@@ -16,12 +16,13 @@ class ReviewController extends Controller
     public function form(string $slug)
     {
         $book = Book::query()->published()->where('slug', $slug)->firstOrFail();
-        $recaptchaKey = config('services.recaptcha.site_key');
+        $hold = \App\Support\SecurityHold::on();
+        $recaptchaKey = $hold ? null : config('services.recaptcha.site_key');
 
         // Math challenge is the no-dependency fallback. Skip it when reCAPTCHA
         // is wired, so visitors don't have to pass two bot checks.
         $challenge = null;
-        if (!$recaptchaKey) {
+        if (!$recaptchaKey && !$hold) {
             [$a, $b] = $this->freshChallenge();
             $challenge = ['a' => $a, 'b' => $b, 'question' => "What is $a + $b?"];
         }
@@ -35,6 +36,7 @@ class ReviewController extends Controller
             'challenge' => $challenge,
             'recaptchaSiteKey' => $recaptchaKey,
             'recaptchaVersion' => config('services.recaptcha.version', 'v2'),
+            'securityHold' => $hold,
         ]);
     }
 
@@ -43,15 +45,16 @@ class ReviewController extends Controller
         $book = Book::query()->published()->where('slug', $slug)->firstOrFail();
 
         // Rate limit: 3 submissions per hour per IP per book.
+        $hold = \App\Support\SecurityHold::on();
         $rlKey = 'review-submit:'.$book->id.':'.sha1($request->ip());
-        if (RateLimiter::tooManyAttempts($rlKey, 3)) {
+        if (!$hold && RateLimiter::tooManyAttempts($rlKey, 3)) {
             return back()->withInput()->withErrors([
                 'rate' => 'Too many review submissions from this device. Please try again in an hour.',
             ]);
         }
         RateLimiter::hit($rlKey, 3600);
 
-        $recaptchaOn = (bool) config('services.recaptcha.secret_key');
+        $recaptchaOn = !$hold && (bool) config('services.recaptcha.secret_key');
 
         $rules = [
             'author_name' => 'required|string|min:2|max:120',
@@ -69,8 +72,11 @@ class ReviewController extends Controller
             'website'     => 'nullable|string|max:0',
         ];
         // Only require the math answer when reCAPTCHA isn't wired.
-        if (!$recaptchaOn) {
+        if (!$recaptchaOn && !$hold) {
             $rules['challenge_answer'] = 'required|integer';
+        }
+        if ($hold) {
+            $rules['website'] = 'nullable|string'; // honeypot paused
         }
         $data = $request->validate($rules, [
             'website.max' => 'Submission flagged as automated.',
@@ -86,7 +92,7 @@ class ReviewController extends Controller
         ]);
 
         // Math challenge only runs when reCAPTCHA isn't configured.
-        if (!$recaptchaOn) {
+        if (!$recaptchaOn && !$hold) {
             $expected = Session::pull('review_challenge_answer');
             if (!$expected || (int) $data['challenge_answer'] !== (int) $expected) {
                 return back()->withInput()->withErrors([
@@ -96,7 +102,7 @@ class ReviewController extends Controller
         }
 
         // Optional Google reCAPTCHA — only enforced when configured.
-        if (config('services.recaptcha.secret_key')) {
+        if ($recaptchaOn) {
             $version = config('services.recaptcha.version', 'v2');
             $token = $request->input('g-recaptcha-response');
             if (!$token) {

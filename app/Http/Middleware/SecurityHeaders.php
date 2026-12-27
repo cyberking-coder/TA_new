@@ -25,6 +25,9 @@ class SecurityHeaders
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
+        if (\App\Support\SecurityHold::on()) {
+            return $response; // security on hold: no extra headers
+        }
 
         $adminPath = config('app.admin_path');
         $isAdmin  = $request->is($adminPath, $adminPath.'/*');
