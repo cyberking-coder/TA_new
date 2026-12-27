@@ -41,7 +41,9 @@ class BookController extends Controller
             ])->all();
 
         // Rating summary over every approved review (not just the 6 shown).
-        $ratings = $book->reviews()->approved()->pluck('rating')->map(fn ($r) => (int) $r);
+        // Stars are optional (the form no longer asks), so averages use only reviews that have them.
+        $reviewCount = $book->reviews()->approved()->count();
+        $ratings = $book->reviews()->approved()->whereNotNull('rating')->pluck('rating')->map(fn ($r) => (int) $r);
         $ratingCount = $ratings->count();
         $ratingAvg = $ratingCount ? round($ratings->avg(), 1) : null;
         $ratingBars = [];
@@ -58,6 +60,8 @@ class BookController extends Controller
             ? \Illuminate\Support\Facades\Storage::disk('public')->url($book->cover_path)
             : null;
 
+        $pageText = $book->pageText();
+
         $viewBook = [
             'slug' => $book->slug,
             'title' => $book->title,
@@ -68,23 +72,18 @@ class BookController extends Controller
             'shipping_inr' => $shippingInr,
             'cover_url' => $cover,
             'stock_state' => $edition?->stock_state ?? 'in_stock',
-            'included' => [
-                ['icon' => 'book', 'title' => 'Printed book', 'body' => 'Delivered to your door anywhere in India.'],
-                ['icon' => 'file', 'title' => 'Study PDFs', 'body' => 'Buyer-only study material, unlocked after your order.'],
-                ['icon' => 'check', 'title' => 'Solved previous papers', 'body' => 'Worked answers you can check yourself against.'],
-                ['icon' => 'target', 'title' => 'Latest syllabus', 'body' => 'Every topic of the current written exam, with model answers.'],
-            ],
-            'why' => [
-                ['title' => 'Written for TA candidates', 'body' => 'Explanations pitched at the TA exam, not generic competitive-exam prep.'],
-                ['title' => 'Follows the official syllabus', 'body' => 'Each section maps to the Territorial Army written paper.'],
-                ['title' => 'Checked every edition', 'body' => 'Mistakes reported by readers are fixed before each reprint.'],
-            ],
+            'included' => collect($pageText['included'])->values()->map(fn ($r, $i) => [
+                'icon' => ['book', 'file', 'check', 'target'][$i % 4],
+                'title' => $r['title'],
+                'body' => $r['body'] ?? '',
+            ])->all(),
+            'why' => $pageText['why'],
             'delivery_blurb' => $edition?->delivery_blurb ?: 'Dispatched within 2–4 working days. You get the tracking details by SMS/e-mail, and study PDFs unlock as soon as your payment is confirmed.',
             'specs' => [
                 'Edition' => $edition?->edition_name ?: '—',
                 'Author' => $book->author ?: 'Publisher',
-                'Format' => 'Paperback',
-                'Language' => 'English',
+                'Format' => $pageText['format'],
+                'Language' => $pageText['language'],
                 'Delivery' => 'All India · 2–4 working days',
                 'Shipping' => $shippingInr > 0 ? '₹'.number_format($shippingInr).' per order' : 'Free',
                 'Study PDFs' => 'Included for buyers',
@@ -92,6 +91,7 @@ class BookController extends Controller
             'sample_reviews' => $reviews,
             'rating_avg' => $ratingAvg,
             'rating_count' => $ratingCount,
+            'review_count' => $reviewCount,
             'rating_bars' => $ratingBars,
             'total_inr' => $priceInr + $shippingInr,
             'summary' => $summary,

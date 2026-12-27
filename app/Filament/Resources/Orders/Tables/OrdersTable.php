@@ -31,40 +31,39 @@ class OrdersTable
             ->paginated([25, 50, 100])
             ->defaultPaginationPageOption(25)
             ->columns([
-                TextColumn::make('sno')
-                    ->label('S.No.')
-                    ->rowIndex(),
-
                 TextColumn::make('order_ref')
-                    ->label('Order number')
+                    ->label('Order no.')
                     ->searchable(isIndividual: true, isGlobal: false)
-                    ->copyable()
                     ->weight('semibold')
-                    ->color('primary'),
+                    ->color('primary')
+                    ->icon('heroicon-m-printer')
+                    ->iconPosition('after')
+                    ->tooltip('Click to print the delivery address')
+                    ->url(fn (Order $o) => route('admin.orders.labels', ['ids' => $o->id]))
+                    ->openUrlInNewTab()
+                    ->description(fn (Order $o) => ($o->placed_at ?? $o->created_at)?->format('d M Y, h:i A')),
 
                 TextColumn::make('buyer_name')
-                    ->label('Full name')
-                    ->searchable(isIndividual: true, isGlobal: false)
-                    ->description(fn (Order $o) => $o->buyer_email)
-                    ->wrap(),
-
-                TextColumn::make('buyer_mobile')
-                    ->label('Mobile')
-                    ->searchable(isIndividual: true, isGlobal: false)
-                    ->description(fn (Order $o) => ($alt = $o->shipping_json['alternate_mobile'] ?? null) ? 'Alt: '.$alt : null),
+                    ->label('Customer')
+                    ->searchable(['buyer_name', 'buyer_mobile', 'buyer_email'], isIndividual: true, isGlobal: false)
+                    ->state(fn (Order $o) => self::customer($o))
+                    ->html()
+                    ->wrap()
+                    ->extraAttributes(['style' => 'min-width:150px;max-width:210px']),
 
                 TextColumn::make('shipping_address')
                     ->label('Shipping address')
                     ->state(fn (Order $o) => self::address($o))
                     ->html()
                     ->wrap()
-                    ->extraAttributes(['style' => 'min-width:220px']),
+                    ->extraAttributes(['style' => 'min-width:170px;max-width:240px;font-size:13px;line-height:1.35']),
 
                 TextColumn::make('order_details')
-                    ->label('Order details')
+                    ->label('Order')
                     ->state(fn (Order $o) => self::details($o))
                     ->html()
-                    ->extraAttributes(['style' => 'min-width:170px']),
+                    ->wrap()
+                    ->extraAttributes(['style' => 'min-width:120px;max-width:170px;font-size:13px;line-height:1.35']),
 
                 TextColumn::make('payment_status')
                     ->label('Status')
@@ -76,19 +75,16 @@ class OrdersTable
                         Order::PAY_REFUNDED => 'warning',
                         default => 'gray',
                     })
-                    ->description(fn (Order $o) => 'Dispatch: '.ucfirst((string) $o->dispatch_status)),
-
-                TextColumn::make('consignment')
-                    ->label('Consignment number')
-                    ->state(fn (Order $o) => $o->shipping_json['consignment'] ?? null)
-                    ->placeholder('—')
-                    ->copyable(),
+                    ->description(fn (Order $o) => new HtmlString(
+                        'Dispatch: '.e(ucfirst((string) $o->dispatch_status))
+                        .(($c = $o->shipping_json['consignment'] ?? null) ? '<br>Consignment: '.e($c) : '')
+                    )),
 
                 TextColumn::make('created_at')
-                    ->label('Date time')
-                    ->state(fn (Order $o) => $o->placed_at ?? $o->created_at)
-                    ->dateTime('d M Y, h:i A')
-                    ->sortable(['created_at']),
+                    ->label('Date')
+                    ->dateTime('d M Y')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->recordUrl(null)
             ->toolbarActions([
@@ -102,14 +98,6 @@ class OrdersTable
             ])
             ->recordActions([
                 self::changeStatusAction(),
-                Action::make('print_label')
-                    ->label('Print address')
-                    ->icon('heroicon-o-printer')
-                    ->color('gray')
-                    ->button()
-                    ->size('sm')
-                    ->url(fn (Order $o) => route('admin.orders.labels', ['ids' => $o->id]))
-                    ->openUrlInNewTab(),
             ]);
     }
 
@@ -117,10 +105,11 @@ class OrdersTable
     {
         return Action::make('change_status')
             ->label('Change status')
-            ->icon('heroicon-o-arrow-path')
+            ->icon('heroicon-o-pencil-square')
             ->color('success')
-            ->button()
-            ->size('sm')
+            ->iconButton()
+            ->tooltip('Change status')
+            ->size('lg')
             ->modalHeading(fn (Order $o) => 'Change status — order '.$o->order_ref)
             ->fillForm(fn (Order $o) => [
                 'payment_status'  => $o->payment_status,
@@ -179,6 +168,18 @@ class OrdersTable
         return new HtmlString($lines ? implode('<br>', array_map('e', $lines)) : '<span style="opacity:.5">—</span>');
     }
 
+    private static function customer(Order $o): HtmlString
+    {
+        $alt = $o->shipping_json['alternate_mobile'] ?? null;
+
+        return new HtmlString(
+            '<strong>'.e($o->buyer_name).'</strong>'
+            .'<div style="font-size:13px;opacity:.8;line-height:1.35">'.e((string) $o->buyer_mobile)
+            .($alt ? ' · Alt '.e($alt) : '')
+            .($o->buyer_email ? '<br><span style="word-break:break-all">'.e($o->buyer_email).'</span>' : '').'</div>'
+        );
+    }
+
     private static function details(Order $o): HtmlString
     {
         $rupees = fn (?int $p) => '₹'.number_format(intdiv((int) $p, 100));
@@ -186,23 +187,16 @@ class OrdersTable
 
         foreach ($o->items as $item) {
             $edition = $item->bookEdition?->edition_name ?? $item->item_description_snapshot;
-            $rows[] = ['Edition', $edition ?: '—'];
-            $rows[] = ['Quantity', (string) $item->quantity];
-            $rows[] = ['Price', $rupees($item->unit_price_paise)];
+            $rows[] = e(($edition ?: 'Book').' × '.$item->quantity).' · '.$rupees($item->unit_price_paise);
         }
-
         if ($o->discount_paise) {
-            $rows[] = ['Discount', '−'.$rupees($o->discount_paise)];
+            $rows[] = 'Discount −'.$rupees($o->discount_paise);
         }
         if ($o->shipping_paise) {
-            $rows[] = ['Shipping', $rupees($o->shipping_paise)];
+            $rows[] = 'Shipping '.$rupees($o->shipping_paise);
         }
-        $rows[] = ['Final cost', $rupees($o->total_paise)];
-
-        $html = '';
-        foreach ($rows as [$k, $v]) {
-            $html .= '<div><strong>'.e($k).':</strong> '.e((string) $v).'</div>';
-        }
+        $rows[] = '<strong>Total '.$rupees($o->total_paise).'</strong>';
+        $html = '<div>'.implode('</div><div>', $rows).'</div>';
 
         return new HtmlString($html);
     }

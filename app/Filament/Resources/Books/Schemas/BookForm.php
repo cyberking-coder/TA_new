@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Books\Schemas;
 use App\Support\BookEditionForm;
 use App\Support\BookPdf;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Repeater;
+use App\Models\Book;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Html;
@@ -59,6 +61,43 @@ class BookForm
                         'max:'.(5 * 1024),
                     ])
                     ->helperText('JPG, PNG or WebP. Portrait orientation (approx 2:3) works best. Max 5 MB.'),
+                Section::make('Book page text')
+                    ->description('The boxes shown on the book page on the website. Change any text, add or remove items, then save.')
+                    ->collapsible()
+                    ->columnSpanFull()
+                    ->columns(2)
+                    ->schema([
+                        Repeater::make('page_content.included')
+                            ->label('"What you get" boxes')
+                            ->schema([
+                                TextInput::make('title')->label('Heading')->required()->maxLength(60),
+                                Textarea::make('body')->label('Text')->rows(2)->maxLength(200),
+                            ])
+                            ->default(Book::DEFAULT_INCLUDED)
+                            ->afterStateHydrated(fn ($component, $state) => $state === null ? $component->state(Book::DEFAULT_INCLUDED) : null)
+                            ->itemLabel(fn (array $state) => $state['title'] ?? null)
+                            ->addActionLabel('Add box')
+                            ->maxItems(8)
+                            ->reorderable()
+                            ->collapsed()
+                            ->columnSpanFull(),
+                        Repeater::make('page_content.why')
+                            ->label('"Why candidates choose it" points')
+                            ->schema([
+                                TextInput::make('title')->label('Heading')->required()->maxLength(80),
+                                Textarea::make('body')->label('Text')->rows(2)->maxLength(240),
+                            ])
+                            ->default(Book::DEFAULT_WHY)
+                            ->afterStateHydrated(fn ($component, $state) => $state === null ? $component->state(Book::DEFAULT_WHY) : null)
+                            ->itemLabel(fn (array $state) => $state['title'] ?? null)
+                            ->addActionLabel('Add point')
+                            ->maxItems(10)
+                            ->reorderable()
+                            ->collapsed()
+                            ->columnSpanFull(),
+                        TextInput::make('page_content.format')->label('Format')->placeholder('Paperback')->maxLength(40),
+                        TextInput::make('page_content.language')->label('Language')->placeholder('English')->maxLength(40),
+                    ]),
                 Section::make('Price & edition')
                     ->description('What buyers pay at checkout and see on the book page.')
                     ->columns(2)

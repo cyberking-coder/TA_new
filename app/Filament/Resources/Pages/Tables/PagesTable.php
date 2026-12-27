@@ -69,6 +69,16 @@ class PagesTable
                 DeleteAction::make()
                     ->button()
                     ->visible(fn (Page $p) => ! DesignedPage::exists($p->slug)),
+                // The website's own built-in pages are linked from the menus and footer, so they
+                // can't be deleted (that would leave broken links). They can be hidden instead.
+                Action::make('builtin')
+                    ->label('Built-in')
+                    ->icon('heroicon-m-lock-closed')
+                    ->button()
+                    ->color('gray')
+                    ->disabled()
+                    ->tooltip('A built-in page of the website, linked from the menu or footer, so it can\'t be deleted. To take it off the website, edit it and set Status to Hide.')
+                    ->visible(fn (Page $p) => DesignedPage::exists($p->slug)),
             ]);
     }
 }

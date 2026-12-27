@@ -39,8 +39,10 @@ class ReviewForm
                 TextInput::make('city')->label('City / Town')->maxLength(80)
                     ->datalist(fn ($get) => \App\Support\IndiaLocations::cities($get('state'), $get('district'))),
                 TextInput::make('rating')
-                    ->required()
-                    ->numeric(),
+                    ->label('Stars (optional, 1–5)')
+                    ->numeric()
+                    ->minValue(1)
+                    ->maxValue(5),
                 Textarea::make('body')
                     ->required()
                     ->columnSpanFull(),

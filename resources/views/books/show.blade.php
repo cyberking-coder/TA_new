@@ -11,7 +11,8 @@
         default     => 'Backorder — dispatch within 2 weeks',
     };
     $avg      = $book['rating_avg'] ?? null;
-    $count    = (int) ($book['rating_count'] ?? 0);
+    $rated    = (int) ($book['rating_count'] ?? 0);   // reviews that gave stars
+    $count    = (int) ($book['review_count'] ?? $rated); // all approved reviews
     $reviews  = $book['sample_reviews'] ?? [];
     $edition  = $book['edition'] ?? '';
     $summary  = $book['summary'] ?? '';
@@ -69,9 +70,13 @@
 
             @if ($count)
                 <a class="bk-rating-link" href="#reviews">
-                    <span class="bk-stars" aria-hidden="true">{!! $stars($avg) !!}</span>
-                    <strong>{{ number_format($avg, 1) }}</strong>
-                    <span>({{ $count }} {{ \Illuminate\Support\Str::plural('review', $count) }})</span>
+                    @if ($rated)
+                        <span class="bk-stars" aria-hidden="true">{!! $stars($avg) !!}</span>
+                        <strong>{{ number_format($avg, 1) }}</strong>
+                        <span>({{ $count }} {{ \Illuminate\Support\Str::plural('review', $count) }})</span>
+                    @else
+                        <span>{{ $count }} reader {{ \Illuminate\Support\Str::plural('review', $count) }} →</span>
+                    @endif
                 </a>
             @endif
 
@@ -172,11 +177,12 @@
             </div>
 
             @if ($count)
-                <div class="bk-reviews-layout">
+                <div class="bk-reviews-layout{{ $rated ? '' : ' bk-reviews-layout--plain' }}">
+                    @if ($rated)
                     <div class="bk-score">
                         <span class="bk-score-num">{{ number_format($avg, 1) }}</span>
                         <span class="bk-stars bk-stars--lg" aria-hidden="true">{!! $stars($avg) !!}</span>
-                        <span class="bk-score-count">Based on {{ $count }} {{ \Illuminate\Support\Str::plural('review', $count) }}</span>
+                        <span class="bk-score-count">Based on {{ $rated }} {{ \Illuminate\Support\Str::plural('rating', $rated) }}</span>
                         <ul class="bk-bars" aria-label="Rating breakdown">
                             @foreach ($book['rating_bars'] ?? [] as $star => $bar)
                                 <li>
@@ -187,6 +193,7 @@
                             @endforeach
                         </ul>
                     </div>
+                    @endif
 
                     <div class="bk-review-list">
                         @foreach ($reviews as $r)
@@ -197,7 +204,9 @@
                                         <strong>{{ $r['name'] }}</strong>
                                         @if (!empty($r['place']))<small>{{ $r['place'] }}</small>@endif
                                     </span>
-                                    <span class="bk-stars" role="img" aria-label="{{ $r['rating'] }} out of 5 stars">{!! $stars($r['rating']) !!}</span>
+                                    @if ($r['rating'])
+                                        <span class="bk-stars" role="img" aria-label="{{ $r['rating'] }} out of 5 stars">{!! $stars($r['rating']) !!}</span>
+                                    @endif
                                 </header>
                                 <p>{{ $r['body'] }}</p>
                             </article>

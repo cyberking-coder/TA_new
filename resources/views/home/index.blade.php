@@ -89,9 +89,8 @@
         @endif
         <div class="frame hero-inner hero-with-book">
             <div class="hero-copy">
-                <p class="eyebrow">Independent Territorial Army guide</p>
-                <h1>A civilian life.<br><em>A call to serve.</em></h1>
-                <p class="lede">Your guide to joining the Territorial Army. Explore entry routes, follow recruitment notices and prepare for the examination.</p>
+                {{-- Hero is photo-only; the heading stays for search engines and screen readers. --}}
+                <h1 class="sr-only">Territorial Army guide — entry routes, notices and exam preparation</h1>
                 <div class="hero-actions">
                     <a class="button" href="{{ url('/pages/entry-routes') }}">Explore entry routes <span aria-hidden="true">→</span></a>
                     <a class="underlink" href="{{ route('notices.index') }}">View notices</a>

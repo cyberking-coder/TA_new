@@ -27,7 +27,7 @@ class ReviewsTable
                         ->where('city', 'like', "%{$search}%")
                         ->orWhere('district', 'like', "%{$search}%")
                         ->orWhere('state', 'like', "%{$search}%"))),
-                TextColumn::make('rating')->badge()->color(fn (int $state) => $state >= 4 ? 'success' : ($state >= 3 ? 'warning' : 'danger')),
+                TextColumn::make('rating')->badge()->placeholder('—')->color(fn (?int $state) => $state >= 4 ? 'success' : ($state >= 3 ? 'warning' : 'danger')),
                 TextColumn::make('body')->wrap()->limit(80)->label('Excerpt'),
                 TextColumn::make('moderation_state')
                     ->badge()

@@ -63,7 +63,7 @@ class ReviewController extends Controller
             ])],
             // Typed only when the town is not in the list ("Other").
             'city_other'  => ['nullable', 'required_if:city,'.IndiaLocations::OTHER, 'string', 'min:2', 'max:80', 'regex:/^[\pL\s.\'()-]+$/u'],
-            'rating'      => 'required|integer|min:1|max:5',
+            'rating'      => 'nullable|integer|min:1|max:5',
             'body'        => 'required|string|min:20|max:2000',
             // honeypot -- real browsers leave it empty; bots fill every field
             'website'     => 'nullable|string|max:0',
@@ -137,7 +137,7 @@ class ReviewController extends Controller
             'city' => $data['city'] === IndiaLocations::OTHER ? trim((string) $data['city_other']) : $data['city'],
             'district' => $data['district'],
             'state' => $data['state'],
-            'rating' => (int) $data['rating'],
+            'rating' => isset($data['rating']) ? (int) $data['rating'] : null,
             'body' => $data['body'],
             'moderation_state' => Review::STATE_PENDING,
         ]);

@@ -1,63 +1,33 @@
 @extends('layouts.public', ['nav' => 'bookshop'])
 
 @section('content')
-    <section class="review-page">
-        <div class="wrap review-grid">
-
-            <aside class="review-side">
-                <div class="crumb" style="color:rgba(246,239,220,.75);margin-bottom:12px">
-                    <a href="{{ route('home') }}" style="color:rgba(246,239,220,.9)">Home</a> /
-                    <a href="{{ route('books.show', $book->slug) }}" style="color:rgba(246,239,220,.9)">{{ \Illuminate\Support\Str::limit($book->title, 30) }}</a>
-                </div>
-                <p class="review-eyebrow">Share your experience</p>
-                <h1 class="review-h1">Write a review</h1>
-                <p class="review-lede">
-                    Your words help the next candidate pick the right book. Staff moderate every submission before it appears on the book page, so take your time.
-                </p>
-
-                <ul class="review-tips">
-                    <li>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 6v6c0 5 4 9 8 10 4-1 8-5 8-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
-                        <div><strong>Moderated</strong><span>Approved reviews usually appear within a day.</span></div>
-                    </li>
-                    <li>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.35-7-11a4 4 0 0 1 7-2.65A4 4 0 0 1 19 9c0 6.65-7 11-7 11z"/></svg>
-                        <div><strong>Honest</strong><span>Say what worked and what didn't. The more specific, the more useful.</span></div>
-                    </li>
-                    <li>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 15c1.3 1 2.5 1.5 4 1.5s2.7-.5 4-1.5"/><circle cx="9" cy="10" r=".8" fill="currentColor"/><circle cx="15" cy="10" r=".8" fill="currentColor"/></svg>
-                        <div><strong>Private</strong><span>We never publish your email or phone number.</span></div>
-                    </li>
-                </ul>
-
-                <div class="review-bookmini">
+    {{-- Write a review: one clean card, only the heading as text. --}}
+    <section class="rv-page">
+        <div class="rv-shell">
+            <header class="rv-head">
+                <a class="rv-cover" href="{{ route('books.show', $book->slug) }}" aria-label="Back to {{ $book->title }}">
                     @if ($book->cover_path)
                         <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($book->cover_path) }}" alt="{{ $book->title }} cover">
                     @else
-                        <span class="review-bookmini-jacket" aria-hidden="true"><b>TAC</b></span>
+                        <span class="rv-jacket" aria-hidden="true"><b>TAC</b></span>
                     @endif
-                    <div>
-                        <small>You're reviewing</small>
-                        <strong>{{ $book->title }}</strong>
-                        <a href="{{ route('books.show', $book->slug) }}">← Back to the book</a>
-                    </div>
-                </div>
-            </aside>
+                </a>
+                <h1>Write a review</h1>
+            </header>
 
             <div class="review-formwrap">
                 @if ($errors->any())
                     <div class="checkout-alert" role="alert">
-                        <strong>Please fix the following:</strong>
                         <ul>@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
                     </div>
                 @endif
 
-                <form class="review-card" method="post" action="{{ route('reviews.submit', $book->slug) }}">
+                <form class="rv-card" method="post" action="{{ route('reviews.submit', $book->slug) }}">
                     @csrf
 
                     <label class="review-field">
                         <span class="review-label">Your name</span>
-                        <input required type="text" name="author_name" value="{{ old('author_name') }}" maxlength="120" autocomplete="name" placeholder="How to credit the review">
+                        <input required type="text" name="author_name" value="{{ old('author_name') }}" maxlength="120" autocomplete="name" >
                     </label>
 
                     @php
@@ -104,7 +74,6 @@
                         <span class="review-label">Type your city / town</span>
                         <input type="text" name="city_other" data-place-other value="{{ old('city_other') }}" maxlength="80" placeholder="e.g. Hansi" {{ $oldCity === $other ? 'required' : '' }}>
                     </label>
-                    <p class="review-help" style="margin-top:-10px">Shown with your review, e.g. "Pune, Maharashtra". <small style="opacity:.7">Town list: GeoNames (CC BY 4.0), India Post.</small></p>
                     <script>
                     (function () {
                       var box = document.querySelector('[data-place]');
@@ -151,25 +120,9 @@
                     })();
                     </script>
 
-                    <fieldset class="review-rating">
-                        <legend class="review-label">Rating</legend>
-                        <div class="rating-stars" role="radiogroup" aria-label="Rating out of five">
-                            {{-- Highest first in the markup; CSS row-reverse shows 1 → 5 left to right so the ~ selector can light the lower stars. --}}
-                            @for ($i = 5; $i >= 1; $i--)
-                                <label class="rating-star">
-                                    <input type="radio" name="rating" value="{{ $i }}" {{ (int) old('rating', 5) === $i ? 'checked' : '' }}>
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14l-5-4.87 6.91-1.01z"/></svg>
-                                    <span class="sr-only">{{ $i }} star{{ $i > 1 ? 's' : '' }}</span>
-                                </label>
-                            @endfor
-                        </div>
-                        <p class="review-help">Tap a star to choose. Five is highest.</p>
-                    </fieldset>
-
                     <label class="review-field">
                         <span class="review-label">Your review</span>
                         <textarea required name="body" rows="7" minlength="20" maxlength="2000" placeholder="Take a moment to share your experience by writing an honest review / feedback about this edition of Territorial Army Examination book. Your valuable review will be useful for other aspirants. It will be sincerely appreciated.">{{ old('body') }}</textarea>
-                        <p class="review-help">20 characters minimum · 2000 maximum</p>
                     </label>
 
                     {{-- Honeypot: real browsers leave this empty. --}}
@@ -180,9 +133,8 @@
 
                     @if ($challenge)
                         <label class="review-field review-challenge">
-                            <span class="review-label">Quick human check</span>
+                            <span class="review-label">{{ $challenge['question'] }}</span>
                             <input required type="number" name="challenge_answer" min="0" max="99" inputmode="numeric" placeholder="?">
-                            <p class="review-help">{{ $challenge['question'] }}</p>
                         </label>
                     @endif
 
@@ -213,11 +165,10 @@
                         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M5 13l4 4L19 7"/>
                         </svg>
-                        Submit review for moderation
+                        Submit review
                     </button>
-                    <p class="review-fine">
-                        By submitting you confirm the review is your own words. We do not publish email addresses or phone numbers inside reviews.
-                    </p>
+                    {{-- Required credit for the town list (CC BY 4.0). --}}
+                    <small class="rv-credit">Town list © GeoNames (CC BY 4.0), India Post</small>
                 </form>
             </div>
         </div>
