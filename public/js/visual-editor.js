@@ -174,33 +174,109 @@
 
   /* ---------- add new text ---------- */
   function isInline(el) { return /^(inline|inline-block|contents)$/.test(getComputedStyle(el).display); }
-  function addText(tag) {
+  function makeNew(tag) {
     var el = document.createElement(tag);
     el.textContent = tag === 'p' ? 'Type your text here' : 'Your heading';
-    var anchor = currentBlock();
-    if (anchor) {
-      // Put it after the block that holds the clicked text (not inside a link, list item or table cell).
-      while (anchor.parentElement && anchor.parentElement !== region && (isInline(anchor) || /^(LI|DT|DD|TD|TH|A|SUMMARY)$/.test(anchor.tagName))) anchor = anchor.parentElement;
-      if (anchor.tagName === 'LI') anchor = anchor.parentElement;
-      anchor.parentNode.insertBefore(el, anchor.nextSibling);
-    } else {
-      // Nothing clicked (or the page is empty): add at the end, in the page's normal width.
-      var holder = region.querySelector('.ve-added');
-      if (!holder) {
-        holder = document.createElement(C.mode === 'body' ? 'div' : 'section');
-        holder.className = C.mode === 'body' ? 've-added' : 'frame ve-added';
-        var firstScript = Array.prototype.find.call(region.children, function (c) { return c.tagName === 'SCRIPT'; });
-        region.insertBefore(holder, firstScript || null);
-      }
-      holder.appendChild(el);
-    }
     el.setAttribute('data-ve-edit', ''); el.setAttribute('contenteditable', 'true'); el.setAttribute('spellcheck', 'true');
+    return el;
+  }
+  // Put `el` next to `ref` (before/after) so it takes a whole line, whatever layout the parent uses.
+  function placeNew(el, ref, before) {
+    var parent = ref ? ref.parentNode : region;
+    var node = el;
+    // Directly in the page (between full-width bands): wrap it in the normal page width.
+    if (parent === region && C.mode !== 'body') {
+      node = document.createElement('section');
+      node.className = 'frame ve-added';
+      node.appendChild(el);
+    }
+    var firstScript = Array.prototype.find.call(region.children, function (c) { return c.tagName === 'SCRIPT'; });
+    parent.insertBefore(node, ref ? (before ? ref : ref.nextSibling) : (firstScript || null));
+    var d = getComputedStyle(parent).display;
+    if (/grid/.test(d)) node.style.gridColumn = '1 / -1';
+    if (/flex/.test(d)) { node.style.flexBasis = '100%'; node.style.width = '100%'; }
     el.focus();
     var r = document.createRange(); r.selectNodeContents(el);
     var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
     lastBlock = el;
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     checkEmpty(); setDirty(true);
+  }
+
+  // Placement mode: after "+ Add text", a line follows the mouse; click to drop the text there.
+  var placing = null, guide = document.createElement('div');
+  guide.className = 've-guide'; guide.innerHTML = '<span>Click to add here</span>';
+  document.body.appendChild(guide);
+  var SKIP_UP = /^(LI|TD|TH|DT|DD|TR|TBODY|THEAD|TFOOT|SUMMARY|A|STRONG|B|EM|I|SPAN|SMALL|TIME|IMG|SVG|PATH|BR|LABEL|U|MARK)$/;
+  function targetAt(x, y) {
+    var el = document.elementFromPoint(x, y);
+    if (!el || el.closest('.ve-bar, .ve-box, .ve-guide') || !region.contains(el)) return null;
+    if (el.closest('svg')) el = el.closest('svg');
+    // Between blocks inside a container: use the child nearest to the mouse.
+    while (el !== region && el.children.length && !hasOwnText(el) && !el.closest('[data-ve-keep]') && el.children.length > 0) {
+      var best = null, bestD = Infinity;
+      Array.prototype.forEach.call(el.children, function (c) {
+        if (c.tagName === 'SCRIPT' || c === emptyBox || !c.getClientRects().length) return;
+        var r = c.getBoundingClientRect();
+        var dy = y < r.top ? r.top - y : (y > r.bottom ? y - r.bottom : 0);
+        if (dy < bestD) { bestD = dy; best = c; }
+      });
+      if (!best || best === el) break;
+      // Stop at a child that is a single line/text block.
+      el = best;
+      if (hasOwnText(el) || SKIP_UP.test(el.tagName)) break;
+    }
+    if (el === region) return null;
+    // Climb out of inline bits, list items and table cells to a real block.
+    while (el.parentElement && el.parentElement !== region && (SKIP_UP.test(el.tagName) || isInline(el))) el = el.parentElement;
+    if (el.tagName === 'LI') el = el.parentElement;
+    var keep = el.closest('[data-ve-keep]');
+    if (keep && keep !== region) el = keep;
+    // New text must take a whole line: step out of cards, columns and grids to the full row.
+    for (var a = el; a && a !== region; a = a.parentElement) {
+      var par = a.parentElement;
+      if (par && par !== region && /grid|flex/.test(getComputedStyle(par).display)) el = par;
+    }
+    return el;
+  }
+  function onMove(e) {
+    var t = targetAt(e.clientX, e.clientY);
+    if (!t) { guide.style.display = 'none'; placing.ref = null; return; }
+    var r = t.getBoundingClientRect(), before = e.clientY < r.top + r.height / 2;
+    var pr = (t.parentElement === region ? t : t.parentElement).getBoundingClientRect();
+    placing.ref = t; placing.before = before;
+    guide.style.display = 'block';
+    guide.style.left = (window.scrollX + pr.left) + 'px';
+    guide.style.width = pr.width + 'px';
+    guide.style.top = (window.scrollY + (before ? r.top - 4 : r.bottom + 2)) + 'px';
+  }
+  function stopPlacing() {
+    document.removeEventListener('mousemove', onMove, true);
+    document.removeEventListener('click', onPlaceClick, true);
+    document.removeEventListener('keydown', onPlaceKey, true);
+    document.body.classList.remove('ve-placing');
+    guide.style.display = 'none';
+    placing = null;
+  }
+  function onPlaceClick(e) {
+    if (e.target.closest('.ve-bar')) { stopPlacing(); return; }
+    e.preventDefault(); e.stopPropagation();
+    var p = placing;
+    stopPlacing();
+    if (p && p.ref) placeNew(makeNew(p.tag), p.ref, p.before);
+  }
+  function onPlaceKey(e) { if (e.key === 'Escape') { stopPlacing(); status(''); } }
+  function addText(tag) {
+    if (placing) stopPlacing();
+    if (!region.querySelector('[data-ve-edit]')) { placeNew(makeNew(tag), null, false); return; }
+    placing = { tag: tag, ref: null, before: false };
+    box.style.display = 'none'; if (current) { current.classList.remove('ve-item-hover'); current = null; }
+    document.body.classList.add('ve-placing');
+    status('Move the mouse to where you want it and click. Press Esc to cancel.');
+    setTimeout(function () {
+      document.addEventListener('mousemove', onMove, true);
+      document.addEventListener('click', onPlaceClick, true);
+      document.addEventListener('keydown', onPlaceKey, true);
+    }, 0);
   }
   // When everything has been removed, show a big "add text" box in its place (never saved).
   var emptyBox = null;
@@ -211,7 +287,7 @@
       emptyBox = document.createElement('button');
       emptyBox.type = 'button'; emptyBox.className = 've-empty';
       emptyBox.innerHTML = '<strong>+ Click here to add text</strong><span>Everything on this part of the page has been removed. Add a heading or text here.</span>';
-      emptyBox.addEventListener('click', function () { lastBlock = null; addText('p'); });
+      emptyBox.addEventListener('click', function () { lastBlock = null; placeNew(makeNew('p'), null, false); });
       var firstScript = Array.prototype.find.call(region.children, function (c) { return c.tagName === 'SCRIPT'; });
       region.insertBefore(emptyBox, firstScript || null);
     }
@@ -250,6 +326,7 @@
   var current = null;
 
   region.addEventListener('mouseover', function (e) {
+    if (placing) return;
     var el = e.target;
     while (el && el !== region && !isItem(el)) el = el.parentElement;
     if (el && el !== region) show(el);

@@ -143,7 +143,7 @@ class VisualPage
             if ($val === '' || preg_match('/url\s*\(|expression|javascript|[<>]/i', $val)) {
                 continue;
             }
-            if (in_array($prop, ['color', 'background-color', 'font-weight', 'font-style', 'text-decoration', 'text-align', 'margin', 'margin-top', 'margin-bottom', 'font-size', 'line-height', 'max-width', 'width', '--color', '--dark-color'], true)) {
+            if (in_array($prop, ['color', 'background-color', 'font-weight', 'font-style', 'text-decoration', 'text-align', 'margin', 'margin-top', 'margin-bottom', 'font-size', 'line-height', 'max-width', 'width', 'grid-column', 'flex-basis', '--color', '--dark-color'], true)) {
                 $out[] = "$prop: $val";
             }
         }
