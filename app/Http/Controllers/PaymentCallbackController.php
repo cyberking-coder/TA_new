@@ -49,6 +49,8 @@ class PaymentCallbackController extends Controller
             'robots' => 'noindex',
             'ref' => $ref,
             'attempt' => $attempt,
+            // Personal details are shown only to the browser that placed the order.
+            'mine' => $ref !== '' && $request->session()->get('checkout.order_ref') === $ref,
         ]);
     }
 }

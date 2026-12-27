@@ -32,7 +32,6 @@ class BookForm
                     ->required()
                     ->unique(table: 'books', column: 'slug', ignoreRecord: true)
                     ->helperText('URL part. Auto-filled from title; keep lowercase letters, numbers, hyphens.'),
-                TextInput::make('author'),
                 RichEditor::make('description')
                     ->columnSpanFull()
                     ->toolbarButtons([

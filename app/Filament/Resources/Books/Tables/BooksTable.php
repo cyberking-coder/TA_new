@@ -18,8 +18,6 @@ class BooksTable
                     ->searchable(),
                 TextColumn::make('title')
                     ->searchable(),
-                TextColumn::make('author')
-                    ->searchable(),
                 TextColumn::make('price')
                     ->label('Price')
                     ->state(fn (\App\Models\Book $b) => $b->defaultEdition()?->priceInrFormatted() ?? '—'),

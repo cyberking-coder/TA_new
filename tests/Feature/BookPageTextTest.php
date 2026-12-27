@@ -38,6 +38,6 @@ class BookPageTextTest extends TestCase
         Review::create(['book_id' => $book->id, 'author_name' => 'NoStars', 'rating' => null, 'body' => 'Helpful for the written exam.', 'moderation_state' => 'approved']);
 
         $this->get('/books/tac-book')->assertOk()
-            ->assertSee('NoStars')->assertSee('4.0')->assertSee('Based on 1 rating')->assertSee('(2 reviews)');
+            ->assertSee('NoStars')->assertSee('4.0')->assertDontSee('Based on 1 rating')->assertDontSee('(2 reviews)');
     }
 }

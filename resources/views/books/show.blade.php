@@ -66,7 +66,7 @@
         <div class="bk-info">
             <p class="bk-eyebrow">Territorial Army written exam · Study guide</p>
             <h1 class="bk-title">{{ $book['title'] }}</h1>
-            <p class="bk-byline">by <strong>{{ $book['author'] }}</strong>@if ($edition) <span aria-hidden="true">·</span> {{ $edition }} edition @endif</p>
+            @if ($edition)<p class="bk-byline">{{ $edition }} edition</p>@endif
 
             <div data-ve-keep="rating">
             @if ($count)
@@ -74,9 +74,9 @@
                     @if ($rated)
                         <span class="bk-stars" aria-hidden="true">{!! $stars($avg) !!}</span>
                         <strong>{{ number_format($avg, 1) }}</strong>
-                        <span>({{ $count }} {{ \Illuminate\Support\Str::plural('review', $count) }})</span>
+                        <span>Read reviews →</span>
                     @else
-                        <span>{{ $count }} reader {{ \Illuminate\Support\Str::plural('review', $count) }} →</span>
+                        <span>Read reader reviews →</span>
                     @endif
                 </a>
             @endif
@@ -197,13 +197,11 @@
                     <div class="bk-score">
                         <span class="bk-score-num">{{ number_format($avg, 1) }}</span>
                         <span class="bk-stars bk-stars--lg" aria-hidden="true">{!! $stars($avg) !!}</span>
-                        <span class="bk-score-count">Based on {{ $rated }} {{ \Illuminate\Support\Str::plural('rating', $rated) }}</span>
                         <ul class="bk-bars" aria-label="Rating breakdown">
                             @foreach ($book['rating_bars'] ?? [] as $star => $bar)
                                 <li>
                                     <span>{{ $star }}★</span>
                                     <span class="bk-bar"><i style="width:{{ $bar['pct'] }}%"></i></span>
-                                    <span>{{ $bar['count'] }}</span>
                                 </li>
                             @endforeach
                         </ul>

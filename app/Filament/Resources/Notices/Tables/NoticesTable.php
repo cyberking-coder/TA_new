@@ -51,9 +51,6 @@ class NoticesTable
                     ->toggleable()
                     ->limit(30),
                 NewBadgeActions::column(),
-                TextColumn::make('author.name')
-                    ->label('Author')
-                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
                     ->dateTime('d M Y H:i')
                     ->sortable()

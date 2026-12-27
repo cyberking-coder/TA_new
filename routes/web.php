@@ -51,8 +51,9 @@ Route::post('/books/{slug}/review', [ReviewController::class, 'submit'])
 Route::get('/books/{slug}/review/thanks', [ReviewController::class, 'thanks'])->name('reviews.thanks');
 
 // Checkout + payment (Phase 4)
+Route::get('/checkout/confirm', [CheckoutController::class, 'confirm'])->name('checkout.confirm');
 Route::get('/checkout/{slug}', [CheckoutController::class, 'show'])->name('checkout.show');
-Route::post('/checkout/{slug}', [CheckoutController::class, 'submit'])->name('checkout.submit');
+Route::post('/checkout/{slug}', [CheckoutController::class, 'submit'])->middleware('throttle:20,1')->name('checkout.submit');
 Route::get('/payment/return', [PaymentCallbackController::class, 'return'])->name('payment.return');
 // PRD: "Never redirect a payment POST using content-page rules."
 Route::post('/payment/callback', [PaymentCallbackController::class, 'callback'])

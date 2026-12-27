@@ -50,12 +50,7 @@
 
         <div class="notice-list">
             @forelse($notices as $n)
-                @php $date = \Carbon\Carbon::parse($n['date']); @endphp
                 <a class="notice" data-kind="{{ ucfirst($n['type']) }}" href="{{ route('notices.show', $n['slug']) }}">
-                    <time datetime="{{ $date->toDateString() }}">
-                        <b>{{ $date->format('d') }}</b>
-                        <i>{{ $date->format('M Y') }}</i>
-                    </time>
                     <strong>{{ $n['title'] }} <x-new-badge :until="$n['new_until'] ?? null" /></strong>
                     <small>{{ ucfirst($n['type']) }}</small>
                     <span aria-hidden="true">&rarr;</span>

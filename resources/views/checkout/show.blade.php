@@ -1,200 +1,86 @@
 @extends('layouts.public', ['nav' => 'bookshop'])
 
+@php
+    $v = fn ($k, $d = '') => old($k, $prefill[$k] ?? $d);
+    $unit = intdiv($price->unitPricePaise, 100);
+    $ship = intdiv($price->shippingPaise, 100);
+@endphp
+
 @section('content')
-    <div class="pagehead">
-        <div class="wrap">
-            <div class="crumb">
-                <a href="{{ route('home') }}">Home</a> /
-                <a href="{{ route('books.show', $book->slug) }}">Bookshop</a> /
-                <span aria-current="page">Checkout</span>
-            </div>
-            <h1>Secure checkout</h1>
-            <p>You're one step away from your copy of the examination book.</p>
+    <div class="co-head"><h1>Order your book</h1></div>
 
-            <ol class="checkout-steps" aria-label="Checkout progress">
-                <li class="is-done">
-                    <span class="step-num">1</span>
-                    <span class="step-label">Book selected</span>
-                </li>
-                <li class="is-current" aria-current="step">
-                    <span class="step-num">2</span>
-                    <span class="step-label">Your details</span>
-                </li>
-                <li>
-                    <span class="step-num">3</span>
-                    <span class="step-label">Secure payment</span>
-                </li>
-                <li>
-                    <span class="step-num">4</span>
-                    <span class="step-label">Access &amp; delivery</span>
-                </li>
-            </ol>
-        </div>
-    </div>
-
-    <section class="wrap panel">
+    <section class="co-wrap">
         @if ($errors->any())
-            <div class="checkout-alert" role="alert">
-                <strong>Please fix the following before continuing:</strong>
+            <div class="co-alert co-alert--err" role="alert">
+                <strong>Please correct the following:</strong>
                 <ul>@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
             </div>
         @endif
 
-        <form method="post" action="{{ route('checkout.submit', $book->slug) }}" class="checkout-grid" novalidate>
+        <form method="post" action="{{ route('checkout.submit', $book->slug) }}" class="co-form" id="co-form" data-unit="{{ $unit }}" data-ship="{{ $ship }}">
             @csrf
+            <div class="co-grid">
+                <label class="co-field"><span>Full name</span>
+                    <input required type="text" name="buyer_name" value="{{ $v('buyer_name') }}" maxlength="120" autocomplete="name" placeholder="Full name"></label>
+                <label class="co-field"><span>Primary Mobile</span>
+                    <span class="co-tel"><b>+91</b><input required type="tel" name="buyer_mobile" value="{{ $v('buyer_mobile') }}" maxlength="10" pattern="\d{10}" inputmode="numeric" autocomplete="tel-national" placeholder="10 digits only"></span></label>
+                <label class="co-field"><span>Alternate mobile</span>
+                    <span class="co-tel"><b>+91</b><input type="tel" name="alt_mobile" value="{{ $v('alt_mobile') }}" maxlength="10" pattern="\d{10}" inputmode="numeric" placeholder="10 digits only"></span></label>
+                <label class="co-field"><span>Email address</span>
+                    <input required type="email" name="buyer_email" value="{{ $v('buyer_email') }}" maxlength="191" autocomplete="email" inputmode="email" placeholder="Email address"></label>
 
-            <div class="checkout-main">
-                <section class="formbox checkout-card">
-                    <div class="kicker"><i></i>STEP 2 · YOUR DETAILS</div>
-                    <h2>Contact information</h2>
-                    <p class="fine">We use these to send your receipt and confirm delivery. Nothing else.</p>
+                <label class="co-field co-span-4"><span>Delivery address</span>
+                    <textarea required name="address" rows="2" maxlength="400" autocomplete="street-address" placeholder="Address (Provide your complete address for hassle free delivery through {{ $deliveryMode }})">{{ $v('address') }}</textarea></label>
 
-                    <label>
-                        <span>Full name</span>
-                        <input required type="text" name="buyer_name" value="{{ old('buyer_name') }}" maxlength="120" autocomplete="name">
-                    </label>
-                    <div class="checkout-row-2">
-                        <label>
-                            <span>Email</span>
-                            <input required type="email" name="buyer_email" value="{{ old('buyer_email') }}" autocomplete="email" inputmode="email">
-                        </label>
-                        <label>
-                            <span>Mobile</span>
-                            <input required type="tel" name="buyer_mobile" value="{{ old('buyer_mobile') }}" maxlength="32" autocomplete="tel" inputmode="tel">
-                        </label>
-                    </div>
-                </section>
+                <label class="co-field"><span>City</span>
+                    <input required type="text" name="ship_city" value="{{ $v('ship_city') }}" maxlength="80" autocomplete="address-level2" placeholder="City"></label>
+                <label class="co-field"><span>State</span>
+                    <select required name="ship_state" autocomplete="address-level1">
+                        <option value="" {{ $v('ship_state') ? '' : 'selected' }} disabled>Select state</option>
+                        @foreach ($states as $st)
+                            <option value="{{ $st }}" @selected($v('ship_state') === $st)>{{ $st }}</option>
+                        @endforeach
+                    </select></label>
+                <label class="co-field"><span>Pincode</span>
+                    <input required type="text" name="ship_pincode" value="{{ $v('ship_pincode') }}" maxlength="6" pattern="\d{6}" inputmode="numeric" autocomplete="postal-code" placeholder="6 digits only"></label>
+                <label class="co-field"><span>Book Name</span>
+                    <input type="text" value="{{ $book->title }}{{ $edition->edition_name ? ' ('.$edition->edition_name.')' : '' }}" readonly tabindex="-1"></label>
 
-                <section class="formbox checkout-card">
-                    <div class="kicker"><i></i>SHIPPING ADDRESS</div>
-                    <h2>Where should we ship it?</h2>
-                    <p class="fine">India delivery, dispatched within three working days of confirmed payment.</p>
+                <label class="co-field"><span>Select Quantity</span>
+                    <select name="quantity" id="co-qty">
+                        @for ($q = 1; $q <= 10; $q++)
+                            <option value="{{ $q }}" @selected((int) $v('quantity', 1) === $q)>{{ $q }}</option>
+                        @endfor
+                    </select></label>
+                <label class="co-field"><span>Price</span>
+                    <input type="text" value="{{ $unit }}" readonly tabindex="-1"></label>
+                <label class="co-field"><span>Shipping charges (Value is in INR)</span>
+                    <input type="text" value="{{ $ship }}" readonly tabindex="-1"></label>
+                <label class="co-field"><span>Mode of delivery</span>
+                    <input type="text" value="{{ $deliveryMode }}" readonly tabindex="-1"></label>
 
-                    <label>
-                        <span>Address line 1</span>
-                        <input required type="text" name="ship_line1" value="{{ old('ship_line1') }}" maxlength="200" autocomplete="address-line1" placeholder="House / flat, street">
-                    </label>
-                    <label>
-                        <span>Address line 2 <em class="opt">(optional)</em></span>
-                        <input type="text" name="ship_line2" value="{{ old('ship_line2') }}" maxlength="200" autocomplete="address-line2" placeholder="Area, landmark">
-                    </label>
-                    <div class="checkout-row-2">
-                        <label>
-                            <span>City</span>
-                            <input required type="text" name="ship_city" value="{{ old('ship_city') }}" maxlength="80" autocomplete="address-level2">
-                        </label>
-                        <label>
-                            <span>State</span>
-                            <input required type="text" name="ship_state" value="{{ old('ship_state') }}" maxlength="80" autocomplete="address-level1">
-                        </label>
-                    </div>
-                    <label class="checkout-pincode">
-                        <span>Pincode</span>
-                        <input required type="text" name="ship_pincode" value="{{ old('ship_pincode') }}" pattern="\d{6}" maxlength="10" inputmode="numeric" autocomplete="postal-code" placeholder="6-digit pincode">
-                    </label>
-                </section>
-
-                <section class="formbox checkout-card">
-                    <div class="kicker"><i></i>ORDER</div>
-                    <h2>Quantity</h2>
-                    <div class="qty-row">
-                        <label class="qty-picker">
-                            <span>Copies</span>
-                            <input required type="number" name="quantity" value="{{ old('quantity', 1) }}" min="1" max="20" inputmode="numeric">
-                        </label>
-                        <p class="fine qty-note">Price is computed on the server — buyer input cannot change totals.</p>
-                    </div>
-                </section>
-
-                <div class="checkout-fineprint">
-                    <p class="fine">
-                        By continuing you agree to our
-                        <a href="{{ url('/pages/terms') }}">Terms</a>,
-                        <a href="{{ url('/pages/privacy') }}">Privacy policy</a> and
-                        <a href="{{ url('/pages/refund-cancellation') }}">Refund policy</a>.
-                    </p>
-                </div>
+                <label class="co-field"><span>Discount (Value is in %)</span>
+                    <input type="text" value="0" readonly tabindex="-1"></label>
+                <label class="co-field"><span>Final cost</span>
+                    <input type="text" id="co-total" value="{{ $unit * max(1, (int) $v('quantity', 1)) + $ship }}" readonly tabindex="-1"></label>
             </div>
 
-            <aside class="checkout-summary" aria-label="Order summary">
-                <div class="summary-card">
-                    <div class="kicker"><i></i>ORDER SUMMARY</div>
-
-                    <div class="summary-item">
-                        <div class="bookart summary-bookart" aria-hidden="true">
-                            <div class="bookcover">
-                                <small>TERRITORIAL ARMY</small>
-                                <b>TAC</b>
-                                <em>EXAMINATION<br>BOOK</em>
-                                <span>PREPARATION SERIES</span>
-                            </div>
-                        </div>
-                        <div>
-                            <strong>{{ $book->title }}</strong>
-                            <span>Edition {{ $edition->edition_name }}</span>
-                            <span class="summary-item-price">{{ $edition->priceInrFormatted() }}</span>
-                        </div>
-                    </div>
-
-                    <dl class="summary-totals">
-                        <div>
-                            <dt>Subtotal</dt>
-                            <dd>₹{{ number_format(intdiv($price->subtotalPaise, 100)) }}</dd>
-                        </div>
-                        <div>
-                            <dt>Shipping</dt>
-                            <dd>
-                                @if ($price->shippingPaise === 0)
-                                    <span class="chip-free">FREE</span>
-                                @else
-                                    ₹{{ number_format(intdiv($price->shippingPaise, 100)) }}
-                                @endif
-                            </dd>
-                        </div>
-                        @if ($price->discountPaise > 0)
-                            <div>
-                                <dt>Discount</dt>
-                                <dd>− ₹{{ number_format(intdiv($price->discountPaise, 100)) }}</dd>
-                            </div>
-                        @endif
-                        <div class="summary-grand">
-                            <dt>Total</dt>
-                            <dd>{{ $price->totalInrLabel() }} <small>INR</small></dd>
-                        </div>
-                    </dl>
-
-                    <button type="submit" class="btn btn-wide">
-                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <rect x="5.5" y="10" width="13" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
-                        </svg>
-                        Pay securely {{ $price->totalInrLabel() }}
-                    </button>
-
-                    <p class="summary-pay-note">Redirected to CCAvenue · 256-bit TLS · we never store card data.</p>
-
-                    <ul class="trust-list">
-                        <li>
-                            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M12 2 4 6v6c0 5 4 9 8 10 4-1 8-5 8-10V6z"/><path d="m9 12 2 2 4-4"/>
-                            </svg>
-                            <div><strong>Verified gateway</strong><span>CCAvenue merchant-hosted. Your card never touches our server.</span></div>
-                        </li>
-                        <li>
-                            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M3 7h18l-2 12H5z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/>
-                            </svg>
-                            <div><strong>Ships in 3 working days</strong><span>Across India once payment is confirmed by the gateway.</span></div>
-                        </li>
-                        <li>
-                            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M4 7h16v12H4zM4 7l8 6 8-6"/>
-                            </svg>
-                            <div><strong>Study access on receipt</strong><span>Password-setup link is emailed the moment payment clears.</span></div>
-                        </li>
-                        <li class="trust-nocoupon">No coupon code required or accepted.</li>
-                    </ul>
-                </div>
-            </aside>
+            <div class="co-actions">
+                <p class="co-fine">By submitting you agree to our <a href="{{ url('/pages/terms') }}">Terms</a>, <a href="{{ url('/pages/privacy') }}">Privacy policy</a> and <a href="{{ url('/pages/refund-cancellation') }}">Refund policy</a>.</p>
+                <button type="submit" class="co-btn">Submit</button>
+            </div>
         </form>
     </section>
+
+    <script>
+    (function () {
+        var f = document.getElementById('co-form'), q = document.getElementById('co-qty'), t = document.getElementById('co-total');
+        var unit = +f.dataset.unit, ship = +f.dataset.ship;
+        q.addEventListener('change', function () { t.value = unit * (+q.value) + ship; });
+        // Mobile and pincode boxes: digits only.
+        f.querySelectorAll('input[inputmode=numeric]').forEach(function (i) {
+            i.addEventListener('input', function () { var c = i.value.replace(/\D/g, ''); if (c !== i.value) i.value = c; });
+        });
+    })();
+    </script>
 @endsection

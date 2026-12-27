@@ -73,7 +73,6 @@ class BookController extends Controller
         $viewBook = [
             'slug' => $book->slug,
             'title' => $book->title,
-            'author' => $book->author ?? 'Publisher',
             'description' => $book->description,
             'edition' => $edition?->edition_name ?? '',
             'price_inr' => $priceInr,
@@ -89,7 +88,6 @@ class BookController extends Controller
             'delivery_blurb' => $edition?->delivery_blurb ?: 'Dispatched within 2–4 working days. You get the tracking details by SMS/e-mail, and study PDFs unlock as soon as your payment is confirmed.',
             'specs' => [
                 'Edition' => $edition?->edition_name ?: '—',
-                'Author' => $book->author ?: 'Publisher',
                 'Format' => $pageText['format'],
                 'Language' => $pageText['language'],
                 'Delivery' => 'All India · 2–4 working days',
