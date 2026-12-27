@@ -10,7 +10,7 @@
         $popupRepeat = max(0, min(87600, (int) \App\Models\AppSetting::get('book_popup_repeat_hours', 87600)));
     @endphp
     @if ($featuredBook && $popupOn)
-        <div id="book-popup" class="book-popup" role="dialog" aria-labelledby="book-popup-heading" aria-modal="true" hidden>
+        <div id="book-popup" data-ve-keep="popup" class="book-popup" role="dialog" aria-labelledby="book-popup-heading" aria-modal="true" hidden>
             <div class="book-popup-backdrop" data-popup-close></div>
             <div class="book-popup-card">
                 <button type="button" class="book-popup-close" aria-label="Close" data-popup-close>&times;</button>
@@ -73,7 +73,7 @@
 
     <section class="hero has-image">
         @if (!empty($heroSlides) && count($heroSlides) > 0)
-            <div class="hero-slider" aria-roledescription="carousel" aria-label="Homepage hero">
+            <div class="hero-slider" data-ve-keep="heroimg" aria-roledescription="carousel" aria-label="Homepage hero">
                 @foreach ($heroSlides as $i => $s)
                     <img
                         src="{{ $s['url'] }}"
@@ -85,7 +85,7 @@
                 @endforeach
             </div>
         @else
-            <img class="landscape" src="/assets/hero.webp" alt="Soldiers on a Himalayan ridge at dawn">
+            <img class="landscape" data-ve-keep="heroimg" src="/assets/hero.webp" alt="Soldiers on a Himalayan ridge at dawn">
         @endif
         <div class="frame hero-inner hero-with-book">
             <div class="hero-copy">
@@ -99,7 +99,8 @@
         </div>
 
         @if ($featuredBook)
-            <aside class="hero-book-overlay" aria-labelledby="hero-book-heading">
+            <aside class="hero-book-overlay" data-ve-if="book" aria-labelledby="hero-book-heading">
+                <div data-ve-keep="hbcover" style="display:contents">
                 @if ($featuredBook->cover_path)
                     <a href="{{ route('books.show', $featuredBook->slug) }}" class="hero-book-overlay-coverlink" aria-label="Open {{ $featuredBook->title }}">
                         <img class="hero-book-overlay-cover" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($featuredBook->cover_path) }}" alt="{{ $featuredBook->title }} cover">
@@ -113,11 +114,12 @@
                         </span>
                     </a>
                 @endif
+                </div>
 
                 <div class="hero-book-overlay-text">
                     <p class="hero-book-overlay-eyebrow">From the bookshop</p>
-                    <h2 id="hero-book-heading">{{ $featuredBook->title }}</h2>
-                    <p class="hero-book-overlay-edition">
+                    <h2 id="hero-book-heading" data-ve-keep="hbtitle">{{ $featuredBook->title }}</h2>
+                    <p class="hero-book-overlay-edition" data-ve-keep="hbprice">
                         {{ $featuredBook->defaultEdition()?->edition_name ? 'Edition '.$featuredBook->defaultEdition()->edition_name : 'Latest edition' }}
                         @if ($featuredBook->defaultEdition()?->priceInrFormatted())
                             <span class="hero-book-overlay-price">{{ $featuredBook->defaultEdition()->priceInrFormatted() }}</span>
@@ -141,7 +143,9 @@
         @endif
     </section>
 
+    <div data-ve-keep="ticker" style="display:contents">
     @include('partials.newsline-ticker', ['items' => $tickerItems ?? []])
+    </div>
 
 
     <div class="frame overview">
@@ -150,6 +154,7 @@
                 <h2>Notice board</h2>
                 <a href="{{ route('notices.index') }}">All notices →</a>
             </div>
+            <div data-ve-keep="notices" style="display:contents">
             @forelse($latestNotices as $n)
                 @php $date = \Carbon\Carbon::parse($n['date']); @endphp
                 <a class="notice" data-kind="{{ ucfirst($n['type'] ?? 'Notice') }}" href="{{ route('notices.show', $n['slug']) }}">
@@ -164,6 +169,7 @@
             @empty
                 <p style="padding:16px 0;color:var(--muted)">No notices published yet.</p>
             @endforelse
+            </div>
         </section>
 
     </div>

@@ -153,7 +153,7 @@ class VisualPage
 
     private static function restoreKeepBlocks(string $saved, string $original): string
     {
-        if (! str_contains($saved, 'data-ve-keep')) {
+        if (! str_contains($saved, 'data-ve-keep') && ! str_contains($saved, 'data-ve-if')) {
             return $saved;
         }
         [$odoc, $oroot] = self::fragment($original);
@@ -166,11 +166,28 @@ class VisualPage
         foreach ((new DOMXPath($odoc))->query('.//*[@data-ve-legacy-keep]', $oroot) as $el) {
             $fresh[$el->getAttribute('data-ve-legacy-keep')] ??= $el;
         }
+        // Blocks that only exist sometimes (e.g. the homepage book box needs a featured book).
+        $present = [];
+        foreach ((new DOMXPath($odoc))->query('.//*[@data-ve-if]', $oroot) as $el) {
+            $present[$el->getAttribute('data-ve-if')] = true;
+        }
         [$doc, $root] = self::fragment($saved);
-        foreach (iterator_to_array((new DOMXPath($doc))->query('.//*[@data-ve-keep]', $root)) as $el) {
+        $xp = new DOMXPath($doc);
+        foreach (iterator_to_array($xp->query('.//*[@data-ve-if]', $root)) as $el) {
+            if (! isset($present[$el->getAttribute('data-ve-if')]) && $el->parentNode) {
+                $el->parentNode->removeChild($el);
+            }
+        }
+        foreach (iterator_to_array($xp->query('.//*[@data-ve-keep]', $root)) as $el) {
+            if (! $el->parentNode) {
+                continue;
+            }
             $key = $el->getAttribute('data-ve-keep');
             if (isset($fresh[$key])) {
                 $el->parentNode->replaceChild($doc->importNode($fresh[$key], true), $el);
+            } else {
+                // The live block isn't on the page any more (e.g. popup switched off): drop it.
+                $el->parentNode->removeChild($el);
             }
         }
 

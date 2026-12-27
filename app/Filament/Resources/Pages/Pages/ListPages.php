@@ -15,6 +15,11 @@ class ListPages extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('home_page')
+                ->label('Edit homepage')
+                ->icon('heroicon-o-home')
+                ->color('primary')
+                ->url(fn () => route('admin.home.visual')),
             // The book page (/books/…) is edited under Books, not here.
             Action::make('book_page')
                 ->label('Edit book page')

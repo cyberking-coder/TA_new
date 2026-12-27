@@ -11,7 +11,15 @@ use Illuminate\Support\Facades\Cache;
 
 class HomeController extends Controller
 {
+    public const DESIGN_KEY = 'home_designed_html';
+
     public function index()
+    {
+        return response(self::renderPage());
+    }
+
+    // The homepage as HTML, with any text the admin edited on the page swapped in.
+    public static function renderPage(bool $forEditor = false): string
     {
         // Lightweight page cache keyed on content state; invalidated by publish/withdraw actions.
         $latest = Cache::remember('home.latest_notices', now()->addMinutes(5), function () {
@@ -63,7 +71,7 @@ class HomeController extends Controller
             ->values()
             ->all();
 
-        return view('home.index', [
+        $html = view('home.index', [
             'title' => 'Territorial Army exam guide — notices, preparation and the book',
             'description' => 'Dated recruitment notices, preparation resources, and the Territorial Army Commission examination book. Independent publisher, source-attributed notices, buyer-only study access.',
             'canonical' => url('/'),
@@ -77,6 +85,8 @@ class HomeController extends Controller
                 'url' => url('/'),
                 'name' => 'Territorial Army exam guide',
             ],
-        ]);
+        ])->render();
+
+        return \App\Support\VisualPage::apply($html, \App\Models\AppSetting::get(self::DESIGN_KEY), $forEditor);
     }
 }
