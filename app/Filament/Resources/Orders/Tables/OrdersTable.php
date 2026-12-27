@@ -11,6 +11,16 @@ use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\HtmlString;
+use App\Models\Buyer;
+use App\Support\BuyerPasswordLink;
+use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\TextInput;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\Filter;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class OrdersTable
 {
@@ -31,61 +41,96 @@ class OrdersTable
             ->paginated([25, 50, 100])
             ->defaultPaginationPageOption(25)
             ->columns([
+                TextColumn::make('sno')
+                    ->label('S.No.')
+                    ->rowIndex(),
+
                 TextColumn::make('order_ref')
-                    ->label('Order no.')
-                    ->searchable(isIndividual: true, isGlobal: false)
+                    ->label('Order number')
                     ->weight('semibold')
                     ->color('primary')
-                    ->icon('heroicon-m-printer')
-                    ->iconPosition('after')
                     ->tooltip('Click to print the delivery address')
                     ->url(fn (Order $o) => route('admin.orders.labels', ['ids' => $o->id]))
-                    ->openUrlInNewTab()
-                    ->description(fn (Order $o) => ($o->placed_at ?? $o->created_at)?->format('d M Y, h:i A')),
+                    ->openUrlInNewTab(),
 
                 TextColumn::make('buyer_name')
-                    ->label('Customer')
-                    ->searchable(['buyer_name', 'buyer_mobile', 'buyer_email'], isIndividual: true, isGlobal: false)
-                    ->state(fn (Order $o) => self::customer($o))
-                    ->html()
+                    ->label('Full name')
                     ->wrap()
-                    ->extraAttributes(['style' => 'min-width:150px;max-width:210px']),
+                    ->description(fn (Order $o) => $o->buyer_email)
+                    ->extraAttributes(['style' => 'min-width:120px;max-width:170px']),
+
+                // Passwords are stored scrambled and can't be shown; this helps the buyer reset it.
+                TextColumn::make('password')
+                    ->label('Password')
+                    ->state(fn (Order $o) => self::buyer($o) ? 'Reset password' : 'No sign-in yet')
+                    ->badge()
+                    ->icon(fn (Order $o) => self::buyer($o) ? 'heroicon-m-key' : null)
+                    ->color(fn (Order $o) => self::buyer($o) ? 'warning' : 'gray')
+                    ->action(self::passwordAction()),
+
+                TextColumn::make('buyer_mobile')
+                    ->label('Mobile')
+                    ->description(fn (Order $o) => ($alt = $o->shipping_json['alternate_mobile'] ?? null) ? 'Alt: '.$alt : null),
 
                 TextColumn::make('shipping_address')
                     ->label('Shipping address')
                     ->state(fn (Order $o) => self::address($o))
                     ->html()
                     ->wrap()
-                    ->extraAttributes(['style' => 'min-width:170px;max-width:240px;font-size:13px;line-height:1.35']),
+                    ->extraAttributes(['style' => 'min-width:160px;max-width:220px;font-size:13px;line-height:1.4']),
 
                 TextColumn::make('order_details')
-                    ->label('Order')
+                    ->label('Order details')
                     ->state(fn (Order $o) => self::details($o))
                     ->html()
                     ->wrap()
-                    ->extraAttributes(['style' => 'min-width:120px;max-width:170px;font-size:13px;line-height:1.35']),
+                    ->extraAttributes(['style' => 'min-width:110px;font-size:13px;line-height:1.4']),
 
-                TextColumn::make('payment_status')
-                    ->label('Status')
+                TextColumn::make('change_status')
+                    ->label('Change status')
+                    ->state('Change status')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state) => self::PAYMENT_LABELS[$state] ?? ucfirst((string) $state))
-                    ->color(fn (?string $state) => match ($state) {
-                        Order::PAY_PAID => 'success',
-                        Order::PAY_FAILED => 'danger',
-                        Order::PAY_REFUNDED => 'warning',
-                        default => 'gray',
-                    })
-                    ->description(fn (Order $o) => new HtmlString(
-                        'Dispatch: '.e(ucfirst((string) $o->dispatch_status))
-                        .(($c = $o->shipping_json['consignment'] ?? null) ? '<br>Consignment: '.e($c) : '')
-                    )),
+                    ->color('success')
+                    ->icon('heroicon-m-arrow-path')
+                    ->description(fn (Order $o) => new HtmlString(e(mb_strtoupper(self::PAYMENT_LABELS[$o->payment_status] ?? (string) $o->payment_status))
+                        .'<br>'.e(ucfirst((string) $o->dispatch_status))))
+                    ->action(self::changeStatusAction()),
+
+                TextColumn::make('consignment')
+                    ->label('Consignment number')
+                    ->state(fn (Order $o) => ($o->shipping_json['consignment'] ?? null) ?: 'Add consignment')
+                    ->badge()
+                    ->color(fn (Order $o) => filled($o->shipping_json['consignment'] ?? null) ? 'gray' : 'success')
+                    ->icon(fn (Order $o) => filled($o->shipping_json['consignment'] ?? null) ? 'heroicon-m-pencil' : 'heroicon-m-plus')
+                    ->action(self::consignmentAction()),
 
                 TextColumn::make('created_at')
-                    ->label('Date')
-                    ->dateTime('d M Y')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->label('Date time')
+                    ->state(fn (Order $o) => $o->placed_at ?? $o->created_at)
+                    ->formatStateUsing(fn ($state) => $state ? new HtmlString(e($state->format('d M Y')).'<br>'.e($state->format('h:i A'))) : null)
+                    ->html()
+                    ->sortable(['created_at']),
             ])
+            ->filters([
+                Filter::make('order_ref')
+                    ->schema([TextInput::make('order_ref')->label('Search order number')->placeholder('Order number')])
+                    ->query(fn (Builder $query, array $data) => $query->when(filled($data['order_ref'] ?? null),
+                        fn ($q) => $q->where('order_ref', 'like', '%'.trim($data['order_ref']).'%')))
+                    ->indicateUsing(fn (array $data) => filled($data['order_ref'] ?? null) ? 'Order: '.$data['order_ref'] : null),
+                Filter::make('mobile')
+                    ->schema([TextInput::make('mobile')->label('Search mobile number')->placeholder('Mobile number')])
+                    ->query(fn (Builder $query, array $data) => $query->when(filled($data['mobile'] ?? null),
+                        fn ($q) => $q->where('buyer_mobile', 'like', '%'.preg_replace('/\D/', '', $data['mobile']).'%')))
+                    ->indicateUsing(fn (array $data) => filled($data['mobile'] ?? null) ? 'Mobile: '.$data['mobile'] : null),
+                Filter::make('name')
+                    ->schema([TextInput::make('name')->label('Search name')->placeholder('Name')])
+                    ->query(fn (Builder $query, array $data) => $query->when(filled($data['name'] ?? null),
+                        fn ($q) => $q->where('buyer_name', 'like', '%'.trim($data['name']).'%')))
+                    ->indicateUsing(fn (array $data) => filled($data['name'] ?? null) ? 'Name: '.$data['name'] : null),
+            ], layout: FiltersLayout::AboveContent)
+            ->filtersFormColumns(3)
+            ->deferFilters()
+            ->filtersApplyAction(fn (Action $action) => $action->label('Search'))
             ->recordUrl(null)
             ->toolbarActions([
                 BulkAction::make('print_labels')
@@ -96,9 +141,7 @@ class OrdersTable
                     ))
                     ->deselectRecordsAfterCompletion(),
             ])
-            ->recordActions([
-                self::changeStatusAction(),
-            ]);
+            ->recordActions([]);
     }
 
     public static function changeStatusAction(): Action
@@ -107,9 +150,7 @@ class OrdersTable
             ->label('Change status')
             ->icon('heroicon-o-pencil-square')
             ->color('success')
-            ->iconButton()
-            ->tooltip('Change status')
-            ->size('lg')
+
             ->modalHeading(fn (Order $o) => 'Change status — order '.$o->order_ref)
             ->fillForm(fn (Order $o) => [
                 'payment_status'  => $o->payment_status,
@@ -142,6 +183,84 @@ class OrdersTable
             });
     }
 
+    private static array $buyers = [];
+
+    private static function buyer(Order $o): ?Buyer
+    {
+        if (! array_key_exists($o->order_ref, self::$buyers)) {
+            self::$buyers[$o->order_ref] = Buyer::query()->where('order_ref', $o->order_ref)->first();
+        }
+
+        return self::$buyers[$o->order_ref];
+    }
+
+    public static function passwordAction(): Action
+    {
+        return Action::make('reset_password')
+            ->modalHeading(fn (Order $o) => 'Password — order '.$o->order_ref)
+            ->modalDescription('For safety, passwords are stored scrambled, so nobody (not even the admin) can read them. Help the customer by sending a reset link, or set a new password and tell it to them.')
+            ->modalSubmitActionLabel('Do it')
+            ->visible(fn (Order $o) => (bool) self::buyer($o))
+            ->schema([
+                Radio::make('mode')
+                    ->label('What do you want to do?')
+                    ->options([
+                        'link' => 'Email the customer a link to set a new password',
+                        'set'  => 'Set a new password myself (I will tell the customer)',
+                    ])
+                    ->default('link')
+                    ->live()
+                    ->required(),
+                TextInput::make('new_password')
+                    ->label('New password')
+                    ->default(fn () => Str::upper(Str::random(4)).'-'.random_int(1000, 9999))
+                    ->minLength(8)
+                    ->maxLength(72)
+                    ->visible(fn ($get) => $get('mode') === 'set')
+                    ->required(fn ($get) => $get('mode') === 'set')
+                    ->helperText('Write it down now — it will not be shown again after saving.'),
+            ])
+            ->action(function (Order $o, array $data) {
+                $buyer = self::buyer($o);
+                if (! $buyer) {
+                    return;
+                }
+                if (($data['mode'] ?? 'link') === 'set') {
+                    $buyer->forceFill(['password_hash' => Hash::make($data['new_password'])])->save();
+                    Notification::make()->success()->persistent()
+                        ->title('New password set')
+                        ->body('Sign-in: order '.$o->order_ref.' · password '.$data['new_password'].' — send this to the customer.')
+                        ->send();
+
+                    return;
+                }
+                BuyerPasswordLink::send($buyer)
+                    ? Notification::make()->success()->title('Reset link emailed to '.$buyer->email)->send()
+                    : Notification::make()->danger()->title('Could not send the email')->body('Check the customer has an email address and that mail is set up.')->send();
+            });
+    }
+
+    public static function consignmentAction(): Action
+    {
+        return Action::make('consignment')
+            ->modalHeading(fn (Order $o) => 'Consignment number — order '.$o->order_ref)
+            ->fillForm(fn (Order $o) => ['consignment' => $o->shipping_json['consignment'] ?? null, 'mark_shipped' => true])
+            ->schema([
+                TextInput::make('consignment')->label('Consignment / tracking number')->maxLength(60),
+                Checkbox::make('mark_shipped')->label('Mark the order as Shipped'),
+            ])
+            ->action(function (Order $o, array $data) {
+                $ship = $o->shipping_json ?? [];
+                $ship['consignment'] = filled($data['consignment'] ?? null) ? trim($data['consignment']) : null;
+                $o->shipping_json = $ship;
+                if (! empty($data['mark_shipped']) && $ship['consignment'] && $o->dispatch_status === Order::DISPATCH_UNSHIPPED) {
+                    $o->dispatch_status = Order::DISPATCH_SHIPPED;
+                }
+                $o->save();
+                Notification::make()->success()->title('Consignment saved')->send();
+            });
+    }
+
     public static function addressText(Order $o): string
     {
         $s = $o->shipping_json ?? [];
@@ -168,18 +287,6 @@ class OrdersTable
         return new HtmlString($lines ? implode('<br>', array_map('e', $lines)) : '<span style="opacity:.5">—</span>');
     }
 
-    private static function customer(Order $o): HtmlString
-    {
-        $alt = $o->shipping_json['alternate_mobile'] ?? null;
-
-        return new HtmlString(
-            '<strong>'.e($o->buyer_name).'</strong>'
-            .'<div style="font-size:13px;opacity:.8;line-height:1.35">'.e((string) $o->buyer_mobile)
-            .($alt ? ' · Alt '.e($alt) : '')
-            .($o->buyer_email ? '<br><span style="word-break:break-all">'.e($o->buyer_email).'</span>' : '').'</div>'
-        );
-    }
-
     private static function details(Order $o): HtmlString
     {
         $rupees = fn (?int $p) => '₹'.number_format(intdiv((int) $p, 100));
@@ -187,16 +294,21 @@ class OrdersTable
 
         foreach ($o->items as $item) {
             $edition = $item->bookEdition?->edition_name ?? $item->item_description_snapshot;
-            $rows[] = e(($edition ?: 'Book').' × '.$item->quantity).' · '.$rupees($item->unit_price_paise);
+            $rows[] = ['Edition', $edition ?: '—'];
+            $rows[] = ['Quantity', (string) $item->quantity];
+            $rows[] = ['Price', $rupees($item->unit_price_paise)];
         }
         if ($o->discount_paise) {
-            $rows[] = 'Discount −'.$rupees($o->discount_paise);
+            $rows[] = ['Discount', '−'.$rupees($o->discount_paise)];
         }
         if ($o->shipping_paise) {
-            $rows[] = 'Shipping '.$rupees($o->shipping_paise);
+            $rows[] = ['Shipping', $rupees($o->shipping_paise)];
         }
-        $rows[] = '<strong>Total '.$rupees($o->total_paise).'</strong>';
-        $html = '<div>'.implode('</div><div>', $rows).'</div>';
+        $rows[] = ['Final cost', $rupees($o->total_paise)];
+        $html = '';
+        foreach ($rows as [$k, $v]) {
+            $html .= '<div><strong>'.e($k).':</strong> '.e((string) $v).'</div>';
+        }
 
         return new HtmlString($html);
     }

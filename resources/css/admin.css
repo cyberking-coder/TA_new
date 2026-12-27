@@ -205,3 +205,9 @@
 .ta-brand-sub{color:var(--ta-brand-sub)}
 .dark .ta-brand-name{color:#f3f0e3}
 .dark .ta-brand-sub{color:#d9b25c}
+
+/* Orders list: tighter cells so all 10 columns fit on a laptop screen */
+.fi-resource-orders .fi-ta-table th,
+.fi-resource-orders .fi-ta-table td{padding-left:7px !important;padding-right:7px !important}
+.fi-resource-orders .fi-ta-table td .fi-ta-text{padding-left:0 !important;padding-right:0 !important}
+.fi-resource-orders .fi-ta-header-cell-label{white-space:normal;line-height:1.25}
