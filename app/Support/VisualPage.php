@@ -161,6 +161,11 @@ class VisualPage
         foreach ((new DOMXPath($odoc))->query('.//*[@data-ve-keep]', $oroot) as $el) {
             $fresh[$el->getAttribute('data-ve-keep')] = $el;
         }
+        // A block that used to be locked as a whole but is now editable: a page saved
+        // earlier still has the old (empty) locked block, so put the fresh one there.
+        foreach ((new DOMXPath($odoc))->query('.//*[@data-ve-legacy-keep]', $oroot) as $el) {
+            $fresh[$el->getAttribute('data-ve-legacy-keep')] ??= $el;
+        }
         [$doc, $root] = self::fragment($saved);
         foreach (iterator_to_array((new DOMXPath($doc))->query('.//*[@data-ve-keep]', $root)) as $el) {
             $key = $el->getAttribute('data-ve-keep');

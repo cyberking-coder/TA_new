@@ -35,4 +35,23 @@ class BookOnPageEditorTest extends TestCase
         $this->actingAs($admin)->postJson($url.'/reset')->assertOk();
         $this->get('/books/tac-book')->assertSee('What you get');
     }
+
+    public function test_price_box_wording_is_editable_but_numbers_stay_live(): void
+    {
+        $book = Book::create(['title' => 'TAC Book', 'slug' => 'tac-book', 'status' => 'published', 'published_at' => now()]);
+        BookEditionForm::save($book, ['_price' => '1998', '_edition_name' => '2026', '_stock_state' => 'in_stock']);
+
+        // A page saved before the box became editable: the whole box was one empty locked block.
+        $book->forceFill(['designed_html' => '<p>Intro</p><div class="bk-buybox" data-ve-keep="buy"></div>'])->save();
+        $this->get('/books/tac-book')->assertOk()->assertSee('1,998')->assertSee('Buy now');
+
+        // Saved after: wording changed, locked numbers emptied by the sanitiser.
+        $book->forceFill(['designed_html' => '<div class="bk-buybox" data-ve-legacy-keep="buy">'
+            .'<span class="bk-price" data-ve-keep="price"></span>'
+            .'<a href="/checkout/tac-book" class="bk-btn">Order your copy</a>'
+            .'<ul class="bk-trust"><li><span><strong>Cash on delivery</strong>Pay at your door</span></li></ul></div>'])->save();
+        BookEditionForm::save($book->fresh(), ['_price' => '1799', '_edition_name' => '2026', '_stock_state' => 'in_stock']);
+        $this->get('/books/tac-book')->assertOk()
+            ->assertSee('Order your copy')->assertSee('Cash on delivery')->assertSee('1,799')->assertDontSee('1,998');
+    }
 }

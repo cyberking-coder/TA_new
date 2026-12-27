@@ -87,11 +87,11 @@
                 <p class="bk-summary">{{ $summary }}</p>
             @endif
 
-            <div class="bk-buybox" id="buy" data-ve-keep="buy">
+            <div class="bk-buybox" id="buy" data-ve-legacy-keep="buy">
                 <div class="bk-price-row">
                     <div>
-                        <span class="bk-price">&#8377;{{ number_format($price) }}</span>
-                        <span class="bk-price-sub">
+                        <span class="bk-price" data-ve-keep="price">&#8377;{{ number_format($price) }}</span>
+                        <span class="bk-price-sub" data-ve-keep="shipping">
                             @if ($shipping > 0)
                                 + &#8377;{{ number_format($shipping) }} shipping · <strong>&#8377;{{ number_format($total) }} total</strong>
                             @else
@@ -99,18 +99,20 @@
                             @endif
                         </span>
                     </div>
-                    <span class="bk-stock bk-stock--{{ $stock }}"><i aria-hidden="true"></i>{{ $stockText }}</span>
+                    <span class="bk-stock bk-stock--{{ $stock }}" data-ve-keep="stock"><i aria-hidden="true"></i>{{ $stockText }}</span>
                 </div>
 
                 <a href="{{ route('checkout.show', $book['slug']) }}" class="bk-btn bk-btn--primary" data-bk-main-cta>
                     Buy now <span aria-hidden="true">→</span>
                 </a>
 
+                <div data-ve-keep="sample">
                 @if (!empty($book['sample_pdf_url']))
                     <a href="{{ $book['sample_pdf_url'] }}" class="bk-btn bk-btn--ghost" target="_blank" rel="noopener">
                         {!! $svg('file') !!} Read free sample{{ !empty($book['sample_pdf_size']) ? ' · '.$book['sample_pdf_size'] : '' }}
                     </a>
                 @endif
+                </div>
 
                 <ul class="bk-trust">
                     <li>{!! $svg('lock') !!}<span><strong>Secure payment</strong>UPI, cards, net banking</span></li>
