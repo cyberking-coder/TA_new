@@ -131,19 +131,8 @@ class PageForm
                     ->visible(fn ($record) => self::showsTextBox($record))
                     ->required(fn ($record) => self::showsTextBox($record))
                     ->columnSpanFull()
-                    ->toolbarButtons([
-                        'bold', 'italic', 'underline', 'textColor', 'highlight', 'link',
-                        'h2', 'h3', 'bulletList', 'orderedList', 'blockquote',
-                        'attachFiles', 'undo', 'redo',
-                    ])
-                    ->textColors([
-                        'red'    => TextColor::make('Red', '#c0261b'),
-                        'green'  => TextColor::make('Army green', '#3f6b1f'),
-                        'blue'   => TextColor::make('Blue', '#1d4f9c'),
-                        'orange' => TextColor::make('Orange', '#c85a00'),
-                        'maroon' => TextColor::make('Maroon', '#7a1f2b'),
-                        'brass'  => TextColor::make('Brass', '#9a7b22'),
-                    ])
+                    ->toolbarButtons(\App\Support\EditorToolbar::buttons())
+                    ->textColors(\App\Support\EditorToolbar::colors())
                     ->fileAttachmentsDisk('public')
                     ->fileAttachmentsDirectory('page-attachments')
                     ->fileAttachmentsVisibility('public'),

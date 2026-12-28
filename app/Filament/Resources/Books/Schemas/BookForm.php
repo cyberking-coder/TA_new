@@ -34,11 +34,8 @@ class BookForm
                     ->helperText('URL part. Auto-filled from title; keep lowercase letters, numbers, hyphens.'),
                 RichEditor::make('description')
                     ->columnSpanFull()
-                    ->toolbarButtons([
-                        'bold', 'italic', 'underline', 'strike', 'link',
-                        'bulletList', 'orderedList', 'h2', 'h3', 'blockquote',
-                        'attachFiles', 'undo', 'redo',
-                    ])
+                    ->toolbarButtons(\App\Support\EditorToolbar::buttons())
+                    ->textColors(\App\Support\EditorToolbar::colors())
                     ->fileAttachmentsDisk('public')
                     ->fileAttachmentsDirectory('book-attachments')
                     ->fileAttachmentsVisibility('public'),

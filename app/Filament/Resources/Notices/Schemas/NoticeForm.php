@@ -39,11 +39,8 @@ class NoticeForm
                         ->columnSpanFull(),
                     RichEditor::make('body')
                         ->columnSpanFull()
-                        ->toolbarButtons([
-                            'bold', 'italic', 'underline', 'strike', 'link',
-                            'bulletList', 'orderedList', 'h2', 'h3', 'blockquote',
-                            'attachFiles', 'undo', 'redo',
-                        ])
+                        ->toolbarButtons(\App\Support\EditorToolbar::buttons())
+                    ->textColors(\App\Support\EditorToolbar::colors())
                         ->fileAttachmentsDisk('public')
                         ->fileAttachmentsDirectory('notice-attachments')
                         ->fileAttachmentsVisibility('public'),

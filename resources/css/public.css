@@ -2733,3 +2733,87 @@ header.site-header{background:var(--army) !important;border-top:3px solid var(--
   .co-table,.co-table tbody,.co-table tr{display:block}.co-table tr{display:grid;grid-template-columns:40% 60%}
   .co-table th,.co-table td{width:auto}
 }
+
+/* Coloured text from the admin editors, wherever it is shown (pages, book, notices). */
+span.color{color:var(--color)}
+span[data-color="red"]{color:#c0261b}
+span[data-color="green"]{color:#3f6b1f}
+span[data-color="blue"]{color:#1d4f9c}
+span[data-color="orange"]{color:#c85a00}
+span[data-color="maroon"]{color:#7a1f2b}
+span[data-color="brass"]{color:#9a7b22}
+mark{background:#fff1a8;color:inherit;padding:0 .15em;border-radius:2px}
+
+/* ── Page text as plain flowing text (like the old website) ──────────
+   Columns become one column and text boxes/cards lose their frames, so
+   paragraphs read straight down the page one after the other. Tables,
+   buttons and the contact directory keep their look. */
+.page-main .history-body,
+.page-main .occ-hero,
+.page-main .occ-cards,
+.page-main .occ-hq-grid,
+.page-main .syl-cards,
+.page-main .syl-rules,
+.page-main .refund-split,
+.page-main .refund-rules-grid,
+.page-main .info-split,
+.page-main .info-highlights,
+.page-main .about-pillars,
+.page-main .about-stat-stack,
+.page-main .honours-grid,
+.page-main .occ-pipeline,
+.page-main .occ-docs,
+.page-main .occ-terms{
+  display:block !important;columns:auto !important;max-width:none !important}
+.page-main .history-body > *,
+.page-main .occ-hero > *,
+.page-main .occ-cards > *,
+.page-main .occ-hq-grid > *,
+.page-main .syl-cards > *,
+.page-main .syl-rules > *,
+.page-main .refund-split > *,
+.page-main .refund-rules-grid > *,
+.page-main .info-split > *,
+.page-main .info-highlights > *,
+.page-main .about-pillars > *,
+.page-main .about-stat-stack > *,
+.page-main .occ-pipeline > *,
+.page-main .occ-docs > *,
+.page-main .occ-terms > *,
+.page-main .occ-dates,
+.page-main .syl-facts,
+.page-main .occ-warn,
+.page-main .syl-rule,
+.page-main .syl-card,
+.page-main .refund-card,
+.page-main .info-tile,
+.page-main .info-block,
+.page-main .about-stat,
+.page-main .about-notice,
+.page-main .history-honours,
+.page-main .occ-hq-zone{
+  background:none !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;
+  padding:0 !important;margin:0 0 18px !important;width:auto !important;max-width:none !important;min-height:0 !important}
+.page-main .occ-hero{margin-bottom:10px !important}
+.page-main .occ-hero-text{max-width:none !important}
+.page-main .history-body p,
+.page-main .occ-block p,
+.page-main .occ-hero p{max-width:none !important;text-align:inherit}
+/* Labels that sat on coloured tabs inside boxes: plain small headings. */
+.page-main .occ-hq-zone,
+.page-main .syl-num,
+.page-main .refund-badge{display:inline-block !important;background:none !important;padding:0 !important;color:var(--brass-gold,#9a7b22) !important}
+.page-main .occ-docs > li{list-style:none;display:flex !important;gap:10px}
+
+.page-main .honours-grid{padding-left:1.2em !important}
+.page-main .honours-grid > li{display:list-item !important;list-style:disc;background:none !important;border:0 !important;padding:0 !important;margin:0 0 6px !important}
+.page-main .history-timeline ol{display:block !important}
+.page-main .history-timeline li{background:none !important;border:0 !important;padding:0 !important;margin:0 0 14px !important;display:block !important}
+.page-main .history-timeline time{display:block;margin-bottom:2px}
+.page-main .occ-cards article.occ-cards-exclude{border:0 !important}
+
+.page-main .about-hero{display:block !important}
+.page-main .about-hero > *,.page-main .about-lede,.page-main .info-page p,.page-main .about-hero p,.page-main .legal-page p{max-width:none !important}
+.page-main .about-stat-stack{margin:0 0 18px !important}
+.page-main .info-contact-strip{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important}
+.page-main .occ-terms > li{padding:4px 0 4px 24px !important;margin:0 !important;position:relative}
