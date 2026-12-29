@@ -31,7 +31,7 @@ class VisualEditorController extends Controller
 
         $html = PagesController::renderHtml($page, forEditor: true);
 
-        $config = json_encode([
+        $config = json_encode(\App\Support\VisualPage::editorExtras() + [
             'saveUrl'  => route('admin.pages.visual.save', $page->id),
             'resetUrl' => route('admin.pages.visual.reset', $page->id),
             'backUrl'  => \App\Filament\Resources\Pages\PageResource::getUrl('edit', ['record' => $page->id]),

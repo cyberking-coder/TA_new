@@ -119,6 +119,8 @@ Route::get('/'.config('app.admin_path').'/orders/labels', \App\Http\Controllers\
     ->name('admin.orders.labels');
 
 // Old site's review link.
+Route::post('/'.config('app.admin_path').'/editor/pdf', [\App\Http\Controllers\EditorPdfController::class, 'store'])
+    ->middleware('throttle:30,1')->name('admin.editor.pdf');
 Route::get('/'.config('app.admin_path').'/pages/{id}/edit-on-page', [\App\Http\Controllers\VisualEditorController::class, 'show'])
     ->whereNumber('id')->name('admin.pages.visual');
 Route::post('/'.config('app.admin_path').'/pages/{id}/edit-on-page', [\App\Http\Controllers\VisualEditorController::class, 'save'])

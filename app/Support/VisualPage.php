@@ -12,6 +12,35 @@ use DOMXPath;
 // into the freshly rendered template, so header, footer and scripts stay live.
 class VisualPage
 {
+    /**
+     * Extra settings for the on-page editor's "Add link" and "Add PDF" buttons:
+     * the website's pages and its public PDFs to pick from, and the upload URL.
+     */
+    public static function editorExtras(): array
+    {
+        $pages = [
+            ['title' => 'Home', 'url' => '/'],
+            ['title' => 'Notices', 'url' => parse_url(route('notices.index'), PHP_URL_PATH)],
+            ['title' => 'Important downloads', 'url' => parse_url(route('downloads.index'), PHP_URL_PATH)],
+        ];
+        foreach (\App\Models\Book::query()->published()->orderBy('title')->get(['title', 'slug']) as $b) {
+            $pages[] = ['title' => 'Book: '.$b->title, 'url' => '/books/'.$b->slug];
+        }
+        foreach (Page::query()->where('status', 'published')->orderBy('title')->get(['title', 'slug']) as $pg) {
+            $pages[] = ['title' => $pg->title, 'url' => '/pages/'.$pg->slug];
+        }
+
+        $pdfs = \App\Models\Pdf::query()->where('disk', \App\Models\Pdf::DISK_PUBLIC)
+            ->orderByDesc('updated_at')->limit(300)->get(['id', 'title'])
+            ->map(fn ($p) => ['id' => $p->id, 'title' => $p->title, 'url' => '/pdfs/'.$p->id])->all();
+
+        return [
+            'pages' => $pages,
+            'pdfs' => $pdfs,
+            'pdfUploadUrl' => route('admin.editor.pdf'),
+        ];
+    }
+
     private const ALLOWED_TAGS = [
         'a', 'abbr', 'article', 'aside', 'b', 'blockquote', 'br', 'caption', 'code', 'dd', 'div', 'dl', 'dt',
         'em', 'figcaption', 'figure', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'footer', 'hr', 'i', 'img',

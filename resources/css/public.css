@@ -2817,3 +2817,9 @@ mark{background:#fff1a8;color:inherit;padding:0 .15em;border-radius:2px}
 .page-main .about-stat-stack{margin:0 0 18px !important}
 .page-main .info-contact-strip{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important}
 .page-main .occ-terms > li{padding:4px 0 4px 24px !important;margin:0 !important;position:relative}
+
+/* PDF links added with "Add PDF" in Edit page content, and the PDF box on built-in pages. */
+.ve-pdf a,p.ve-pdf a{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--army,#3f4b1f);text-decoration:underline;text-underline-offset:3px}
+.page-pdf-block{margin:10px auto 34px}
+/* Plain links inside page text (e.g. added with "Add link") always look like links. */
+.page-main p a:not([class]),.page-main li a:not([class]){color:var(--army,#3f4b1f);text-decoration:underline;text-underline-offset:3px;font-weight:500}

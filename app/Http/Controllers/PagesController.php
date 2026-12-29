@@ -59,6 +59,16 @@ class PagesController extends Controller
             $html = VisualPage::apply($html, $page->designed_html, $forEditor);
         }
 
+        // Built-in pages: show the PDF picked under "PDF download on this page".
+        // (Pages made in the admin and TA Policies already show it in their own layout.)
+        if (! $forEditor && $designed && $slug !== 'ta-policies' && $page->pdf && ! $page->pdf->isPrivate()) {
+            $block = view('partials.page-pdf-block', ['pdf' => $page->pdf])->render();
+            $pos = strripos($html, '</main>');
+            if ($pos !== false) {
+                $html = substr_replace($html, $block, $pos, 0);
+            }
+        }
+
         // List this page's sub-pages at the bottom, so a page placed under one that
         // only sits in the footer (Contact Us, About Us, Privacy…) can still be found.
         if (! $forEditor && $page->exists) {

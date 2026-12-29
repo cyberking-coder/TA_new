@@ -22,7 +22,7 @@ class HomeVisualEditorController extends Controller
         $this->authorizeAdmin($request);
         $html = HomeController::renderPage(forEditor: true);
 
-        $config = json_encode([
+        $config = json_encode(\App\Support\VisualPage::editorExtras() + [
             'saveUrl'  => route('admin.home.visual.save'),
             'resetUrl' => route('admin.home.visual.reset'),
             'backUrl'  => PageResource::getUrl('index'),

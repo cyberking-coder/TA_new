@@ -24,7 +24,7 @@ class BookVisualEditorController extends Controller
         $book = $this->book($request, $id);
         $html = BookController::renderPage($book, forEditor: true);
 
-        $config = json_encode([
+        $config = json_encode(\App\Support\VisualPage::editorExtras() + [
             'saveUrl'  => route('admin.books.visual.save', $book->id),
             'resetUrl' => route('admin.books.visual.reset', $book->id),
             'backUrl'  => BookResource::getUrl('edit', ['record' => $book->id]),
