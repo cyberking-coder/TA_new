@@ -105,6 +105,13 @@
                     Buy now <span aria-hidden="true">→</span>
                 </a>
 
+                {{-- Secure payment box: text is editable, and it can be dragged / removed in "Edit page content". --}}
+                <div class="bk-secure" data-ve-box>
+                    <p class="bk-secure-title"><span aria-hidden="true">🔒</span> 100% Secure Payment Gateway</p>
+                    <p class="bk-secure-methods"><span>UPI</span><span>RuPay</span><span>Visa</span><span>Mastercard</span><span>Net Banking</span></p>
+                    <p class="bk-secure-note">Your payment details are encrypted and never stored on our website.</p>
+                </div>
+
                 <div data-ve-keep="sample">
                 @if (!empty($book['sample_pdf_url']))
                     <a href="{{ $book['sample_pdf_url'] }}" class="bk-btn bk-btn--ghost" target="_blank" rel="noopener">
