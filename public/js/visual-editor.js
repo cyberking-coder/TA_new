@@ -29,7 +29,7 @@
   }
   makeEditable(region);
 
-  region.addEventListener('input', function () { setDirty(true); });
+  region.addEventListener('input', function () { setDirty(true, true); });
   region.addEventListener('click', function (e) {
     var a = e.target.closest('a');
     if (a && region.contains(a)) { e.preventDefault(); }
@@ -84,7 +84,10 @@
         '<button type="button" data-act="addpdf" title="Click, then click on the page where the PDF should go">📄 Add PDF</button>' +
         '<button type="button" data-act="link" disabled title="Click a link first">Change link</button>' +
       '</span>' +
-      '<button type="button" data-cmd="undo" title="Undo">↶ Undo</button>' +
+      '<span class="ve-group" title="Undo / redo">' +
+        '<button type="button" data-act="undo" title="Undo the last change (Ctrl+Z)">↶ Undo</button>' +
+        '<button type="button" data-act="redo" title="Redo (Ctrl+Y)">↷ Redo</button>' +
+      '</span>' +
     '</div>' +
     '<div class="ve-right">' +
       '<span class="ve-status" aria-live="polite"></span>' +
@@ -109,6 +112,8 @@
     if (b.dataset.size !== undefined) resize(parseInt(b.dataset.size, 10));
     if (b.dataset.align) align(b.dataset.align);
     if (b.dataset.add) addText(b.dataset.add);
+    if (b.dataset.act === 'undo') undo();
+    if (b.dataset.act === 'redo') redo();
     if (b.dataset.act === 'save') save();
     if (b.dataset.act === 'reset') reset();
     if (b.dataset.act === 'link' && lastLink) changeLink(lastLink);
@@ -500,7 +505,7 @@
   var current = null;
 
   region.addEventListener('mouseover', function (e) {
-    if (placing) return;
+    if (placing || dragging) return;
     var el = e.target;
     while (el && el !== region && !isItem(el)) el = el.parentElement;
     if (!el || el === region) return;
@@ -547,21 +552,38 @@
   }
   function onDrag(e) {
     if (!dragging) return;
-    var el = dragging.el, ref = null, before = false, horiz = false;
-    var under = document.elementFromPoint(e.clientX, e.clientY);
-    // Over a neighbour in the same row/list: reorder within it (cards, list items…).
-    var sib = under;
-    while (sib && sib.parentElement !== el.parentElement) sib = sib.parentElement;
-    if (sib && sib !== el && region.contains(sib)) {
-      ref = sib; horiz = rowDir(el.parentElement) === 'x';
+    var el = dragging.el, parent = el.parentElement, ref = null, before = false, horiz = false;
+    var x = e.clientX, y = e.clientY;
+    var pr = parent.getBoundingClientRect();
+    var insideParent = parent !== region && x >= pr.left - 8 && x <= pr.right + 8 && y >= pr.top - 8 && y <= pr.bottom + 8;
+    if (insideParent) {
+      // Still inside its own row/list: only reorder among its neighbours, never jump out of the row.
+      horiz = rowDir(parent) === 'x';
+      var er = el.getBoundingClientRect();
+      if (x >= er.left && x <= er.right && y >= er.top && y <= er.bottom) {
+        dragging.ref = null; guide.style.display = 'none';
+        status('Move onto the neighbouring box to swap places. Press Esc to cancel.');
+        return;
+      }
+      var best = null, bestD = Infinity;
+      Array.prototype.forEach.call(parent.children, function (c) {
+        if (c === el || c.tagName === 'SCRIPT' || c === emptyBox || !c.getClientRects().length) return;
+        var r = c.getBoundingClientRect();
+        var dx = x < r.left ? r.left - x : (x > r.right ? x - r.right : 0);
+        var dy = y < r.top ? r.top - y : (y > r.bottom ? y - r.bottom : 0);
+        var d = horiz ? dy * 4 + dx : dx + dy * 1; // in a row, stay on the same line first
+        if (d < bestD) { bestD = d; best = c; }
+      });
+      ref = best;
     } else {
-      ref = targetAt(e.clientX, e.clientY);
-      if (ref && (ref === el || el.contains(ref))) ref = null;
+      ref = targetAt(x, y);
+      if (ref && (ref === el || el.contains(ref) || ref.contains(el))) ref = null;
     }
     dragging.ref = ref;
     if (!ref) { guide.style.display = 'none'; return; }
+    status('Let go to drop it at the green line. Press Esc to cancel.');
     var r = ref.getBoundingClientRect();
-    before = horiz ? e.clientX < r.left + r.width / 2 : e.clientY < r.top + r.height / 2;
+    before = horiz ? x < r.left + r.width / 2 : y < r.top + r.height / 2;
     dragging.before = before;
     guide.style.display = 'block';
     guide.querySelector('span').textContent = 'Drop here';
@@ -570,9 +592,9 @@
       guide.style.left = (window.scrollX + (before ? r.left - 6 : r.right + 3)) + 'px';
       guide.style.top = (window.scrollY + r.top) + 'px';
     } else {
-      var pr = (ref.parentElement === region ? ref : ref.parentElement).getBoundingClientRect();
-      guide.style.height = '3px'; guide.style.width = pr.width + 'px';
-      guide.style.left = (window.scrollX + pr.left) + 'px';
+      var gr = (ref.parentElement === region ? ref : ref.parentElement).getBoundingClientRect();
+      guide.style.height = '3px'; guide.style.width = gr.width + 'px';
+      guide.style.left = (window.scrollX + gr.left) + 'px';
       guide.style.top = (window.scrollY + (before ? r.top - 4 : r.bottom + 2)) + 'px';
     }
   }
@@ -591,7 +613,8 @@
     e.preventDefault();
     var d = finishDrag();
     status('');
-    if (!d || !d.ref) return;
+    if (!d) return;
+    if (!d.ref) { if (document.contains(d.el)) show(d.el); return; }
     var el = d.el, oldWrap = el.parentElement;
     var node = el;
     // Added text dropped between full-width bands: give it the page width again.
@@ -602,7 +625,7 @@
     if (oldWrap && oldWrap.classList.contains('ve-added') && !oldWrap.children.length) oldWrap.remove();
     show(el); setDirty(true);
   }
-  function dragKey(e) { if (e.key === 'Escape') { finishDrag(); status(''); } }
+  function dragKey(e) { if (e.key === 'Escape') { var d = finishDrag(); status(''); if (d && document.contains(d.el)) show(d.el); } }
   box.addEventListener('click', function (e) {
     var b = e.target.closest('button');
     if (!b || !current) return;
@@ -657,11 +680,64 @@
     post(C.resetUrl).then(function () { dirty = false; location.reload(); })
       .catch(function (e) { status('Could not restore (' + e.message + ').', true); });
   }
-  function setDirty(v) { dirty = v; if (v) status('Unsaved changes'); }
+  /* ---------- undo / redo: every change (typing, moves, removals, sizes, links…) ---------- */
+  var undoStack = [], redoStack = [], lastState = null, lastTypingAt = 0, lastWasTyping = false;
+  function snapshot() {
+    var c = region.cloneNode(true);
+    c.querySelectorAll('.ve-empty').forEach(function (x) { x.remove(); });
+    c.querySelectorAll('.ve-item-hover, .ve-dragging').forEach(function (x) { x.classList.remove('ve-item-hover', 've-dragging'); });
+    return c.innerHTML;
+  }
+  function restore(html) {
+    region.innerHTML = html;
+    box.style.display = 'none'; current = null; lastBlock = null; lastLink = null; emptyBox = null;
+    if (typeof updateLinkBtn === 'function') updateLinkBtn();
+    checkEmpty();
+    lastState = snapshot(); lastWasTyping = false;
+    dirty = true; updateUndoButtons();
+  }
+  function undo() {
+    if (!undoStack.length) { status('Nothing more to undo'); return; }
+    redoStack.push(snapshot());
+    restore(undoStack.pop());
+    status('Undone — press Save changes to keep it');
+  }
+  function redo() {
+    if (!redoStack.length) { status('Nothing to redo'); return; }
+    undoStack.push(snapshot());
+    restore(redoStack.pop());
+    status('Redone — press Save changes to keep it');
+  }
+  function updateUndoButtons() {
+    var u = bar.querySelector('[data-act="undo"]'), r = bar.querySelector('[data-act="redo"]');
+    if (u) u.disabled = !undoStack.length;
+    if (r) r.disabled = !redoStack.length;
+  }
+  function setDirty(v, typing) {
+    dirty = v;
+    if (!v) return;
+    status('Unsaved changes');
+    if (lastState === null) return;
+    var cur = snapshot();
+    if (cur === lastState) return;
+    var now = Date.now();
+    // Typing is grouped: one undo takes back a burst of typing, not a single letter.
+    if (!(typing && lastWasTyping && now - lastTypingAt < 1500)) {
+      undoStack.push(lastState);
+      if (undoStack.length > 200) undoStack.shift();
+    }
+    lastState = cur; redoStack = [];
+    lastWasTyping = !!typing; lastTypingAt = now;
+    updateUndoButtons();
+  }
+  setTimeout(function () { lastState = snapshot(); updateUndoButtons(); }, 0);
   function status(t, err) { statusEl.textContent = t; statusEl.classList.toggle('ve-err', !!err); }
   window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
   document.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+    if (e.target.closest && e.target.closest('.ve-modal')) return; // typing in a panel: the browser's own undo
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
   });
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
