@@ -16,19 +16,13 @@ class BookPageTextTest extends TestCase
         return Book::create(['title' => 'TAC Book', 'slug' => 'tac-book', 'status' => 'published', 'published_at' => now()] + $extra);
     }
 
-    public function test_book_page_uses_defaults_then_admin_text(): void
+    public function test_book_page_shows_the_full_description_without_short_info_boxes(): void
     {
-        $book = $this->book();
-        $this->get('/books/tac-book')->assertOk()->assertSee('Solved previous papers')->assertSee('Paperback');
-
-        $book->update(['page_content' => [
-            'included' => [['title' => 'Mock tests', 'body' => 'Ten full papers.']],
-            'why' => [['title' => 'Used by toppers', 'body' => 'Trusted.']],
-            'format' => 'Hardcover', 'language' => 'Hindi',
-        ]]);
+        $this->book(['description' => '<p>Title: TAC Examination</p><p>Pages: 636 pages</p>']);
         $this->get('/books/tac-book')->assertOk()
-            ->assertSee('Mock tests')->assertSee('Used by toppers')->assertSee('Hardcover')->assertSee('Hindi')
-            ->assertDontSee('Solved previous papers');
+            ->assertSee('About this book')->assertSee('Pages: 636 pages')->assertSee('Buy now')
+            ->assertDontSee('What you get')->assertDontSee('Why candidates choose it')
+            ->assertDontSee('Book details')->assertDontSee('Secure payment')->assertDontSee('ready to dispatch');
     }
 
     public function test_reviews_without_stars_show_and_do_not_count_in_average(): void

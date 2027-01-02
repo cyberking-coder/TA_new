@@ -33,7 +33,7 @@ class BookOnPageEditorTest extends TestCase
             ->assertSee('1,299')->assertDontSee('old ₹1', false);
 
         $this->actingAs($admin)->postJson($url.'/reset')->assertOk();
-        $this->get('/books/tac-book')->assertSee('What you get');
+        $this->get('/books/tac-book')->assertSee('About this book')->assertDontSee('Best seller');
     }
 
     public function test_price_box_wording_is_editable_but_numbers_stay_live(): void

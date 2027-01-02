@@ -59,7 +59,7 @@ class BookForm
                     '<div style="border:1px solid #d9d2b8;background:#fbf8ee;border-radius:10px;padding:18px 20px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between">'
                     .'<div style="max-width:640px;color:#1f2a24"><strong style="font-size:15px">Book page content</strong><br>'
                     .'<span style="color:#555">Click the button, the real book page opens. Click any text and type; hover a box or section to copy, move or remove it. Then press <b>Save changes</b> at the bottom. '
-                    .'Price, stock, cover, the Buy box, Book details, description and reviews come from this form and update by themselves.</span></div>'
+                    .'Price, cover, the Buy box, the description and reviews come from this form and update by themselves.</span></div>'
                     .'<a href="'.e(route('admin.books.visual', $record->id)).'" style="background:#4b5320;color:#fff;font-weight:600;padding:11px 18px;border-radius:8px;text-decoration:none;white-space:nowrap">✎ Edit page content</a>'
                     .'</div>'
                 ))

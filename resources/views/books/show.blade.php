@@ -83,10 +83,6 @@
 
             </div>
 
-            @if ($summary)
-                <p class="bk-summary">{{ $summary }}</p>
-            @endif
-
             <div class="bk-buybox" id="buy" data-ve-legacy-keep="buy">
                 <div class="bk-price-row">
                     <div>
@@ -117,35 +113,11 @@
                 @endif
                 </div>
 
-                <ul class="bk-trust">
-                    <li>{!! $svg('lock') !!}<span><strong>Secure payment</strong>UPI, cards, net banking</span></li>
-                    <li>{!! $svg('truck') !!}<span><strong>Fast delivery</strong>All India, 2–4 days</span></li>
-                    <li>{!! $svg('file') !!}<span><strong>{{ !empty($book['buyer_pdf']) ? 'Full book PDF' : 'Study PDFs' }}</strong>Included for buyers</span></li>
-                </ul>
             </div>
         </div>
     </section>
 
-    {{-- ── What you get ──────────────────────────────────────────── --}}
-    @if (!empty($book['included']))
-    <section class="bk-band" data-ve-box>
-        <div class="frame">
-            <h2 class="bk-h2">What you get</h2>
-            <div class="bk-features">
-                @foreach ($book['included'] ?? [] as $item)
-                    @php $item = is_array($item) ? $item : ['icon' => 'check', 'title' => $item, 'body' => '']; @endphp
-                    <div class="bk-feature">
-                        <span class="bk-feature-icon">{!! $svg($item['icon'] ?? 'check') !!}</span>
-                        <strong>{{ $item['title'] }}</strong>
-                        @if (!empty($item['body']))<p>{{ $item['body'] }}</p>@endif
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </section>
-    @endif
-
-    {{-- ── About + details ───────────────────────────────────────── --}}
+    {{-- ── About this book: the full description, line after line ── --}}
     <section class="frame bk-split">
         <div class="bk-about" data-ve-box>
             <h2 class="bk-h2">About this book</h2>
@@ -155,34 +127,14 @@
                 <div class="bk-prose">{!! $book['description'] !!}</div>
             @endif
             </div>
-
-            @if (!empty($book['why']))
-            <h3 class="bk-h3">Why candidates choose it</h3>
-            <ul class="bk-why">
-                @foreach ($book['why'] ?? [] as $w)
-                    <li>{!! $svg('shield') !!}<span><strong>{{ $w['title'] }}</strong>{{ $w['body'] }}</span></li>
-                @endforeach
-            </ul>
-            @endif
-        </div>
-
-        <aside class="bk-details" data-ve-box>
-            <h2 class="bk-h2">Book details</h2>
-            <dl class="bk-specs" data-ve-keep="specs">
-                @foreach ($book['specs'] ?? [] as $k => $v)
-                    <div><dt>{{ $k }}</dt><dd>{{ $v }}</dd></div>
-                @endforeach
-            </dl>
-            <div class="bk-delivery">
-                {!! $svg('truck') !!}
-                <p><strong>Delivery &amp; study access</strong>{{ $book['delivery_blurb'] ?? '' }}</p>
-            </div>
             <div data-ve-keep="buyernote">
             @if (!empty($book['buyer_pdf']))
                 <p class="bk-note">Already bought it? Open your PDFs in <a href="{{ route('study.login') }}">Study Material</a>.</p>
             @endif
             </div>
-        </aside>
+
+        </div>
+
     </section>
 
     {{-- ── Reviews ───────────────────────────────────────────────── --}}
