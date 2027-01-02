@@ -2823,3 +2823,10 @@ mark{background:#fff1a8;color:inherit;padding:0 .15em;border-radius:2px}
 .page-pdf-block{margin:10px auto 34px}
 /* Plain links inside page text (e.g. added with "Add link") always look like links. */
 .page-main p a:not([class]),.page-main li a:not([class]){color:var(--army,#3f4b1f);text-decoration:underline;text-underline-offset:3px;font-weight:500}
+
+/* Book page: "About this book" uses the full page width, line after line;
+   Book details follow underneath. */
+.bk-split{grid-template-columns:1fr !important;gap:36px !important}
+.bk-prose{max-width:none !important}
+.bk-details{max-width:none}
+.bk-prose ul{list-style:disc;padding-left:22px}.bk-prose ol{list-style:decimal;padding-left:22px}.bk-prose li{margin:0 0 4px}.bk-prose li p{margin:0}

@@ -99,7 +99,10 @@
                             @endif
                         </span>
                     </div>
-                    <span class="bk-stock bk-stock--{{ $stock }}" data-ve-keep="stock"><i aria-hidden="true"></i>{{ $stockText }}</span>
+                    {{-- "In stock" is not shown; only low stock / backorder are worth telling buyers. --}}
+                    @if ($stock !== 'in_stock')
+                        <span class="bk-stock bk-stock--{{ $stock }}" data-ve-keep="stock"><i aria-hidden="true"></i>{{ $stockText }}</span>
+                    @endif
                 </div>
 
                 <a href="{{ route('checkout.show', $book['slug']) }}" class="bk-btn bk-btn--primary" data-bk-main-cta>
