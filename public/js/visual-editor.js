@@ -216,6 +216,22 @@
   guide.className = 've-guide'; guide.innerHTML = '<span>Click to add here</span>';
   document.body.appendChild(guide);
   var SKIP_UP = /^(LI|TD|TH|DT|DD|TR|TBODY|THEAD|TFOOT|SUMMARY|A|STRONG|B|EM|I|SPAN|SMALL|TIME|IMG|SVG|PATH|BR|LABEL|U|MARK)$/;
+  // Is this box sharing a line with a sibling (e.g. one card in a row of cards)?
+  function sideBySide(node) {
+    var par = node.parentElement;
+    if (!par || !/grid|flex/.test(getComputedStyle(par).display)) return false;
+    var r = node.getBoundingClientRect();
+    // Wide columns (e.g. the text beside the book cover) take new text inside them;
+    // only narrow boxes such as a row of cards send it below the whole row.
+    if (r.width >= par.getBoundingClientRect().width * 0.4) return false;
+    return Array.prototype.some.call(par.children, function (c) {
+      if (c === node || !c.getClientRects().length) return false;
+      var o = c.getBoundingClientRect();
+      var sameLine = o.top < r.bottom - 2 && o.bottom > r.top + 2;
+      var apart = o.right <= r.left + 2 || o.left >= r.right - 2;
+      return sameLine && apart;
+    });
+  }
   function targetAt(x, y) {
     var el = document.elementFromPoint(x, y);
     if (!el || el.closest('.ve-bar, .ve-box, .ve-guide') || !region.contains(el)) return null;
@@ -240,10 +256,11 @@
     if (el.tagName === 'LI') el = el.parentElement;
     var keep = el.closest('[data-ve-keep]');
     if (keep && keep !== region) el = keep;
-    // New text must take a whole line: step out of cards, columns and grids to the full row.
+    // New text must take a whole line: step out of rows where boxes really sit side by side
+    // (cards, columns). Grids/flex boxes that just stack things one under another are fine.
     for (var a = el; a && a !== region; a = a.parentElement) {
       var par = a.parentElement;
-      if (par && par !== region && /grid|flex/.test(getComputedStyle(par).display)) el = par;
+      if (par && par !== region && sideBySide(a)) el = par;
     }
     return el;
   }
